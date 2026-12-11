@@ -1,0 +1,129 @@
+Imports System.Data
+Imports System.IO
+Imports System.Security.Cryptography
+Imports System.Text.RegularExpressions
+Imports Microsoft.Data.SqlClient
+Imports Microsoft.SqlServer.TransactSql.ScriptDom
+
+Module Program
+    Private lulus As Integer
+
+    Sub Main(args As String())
+        CekMandiri()
+        If Not args.Contains("--tanpa-db") Then
+            Dim master As New SqlConnectionStringBuilder(Database.Lokal) With {.InitialCatalog="master"}
+            Dim nama="RuangKost_Uji_" & Guid.NewGuid().ToString("N")
+            Using conn As New SqlConnection(master.ConnectionString)
+                conn.Open()
+                Using buat As New SqlCommand("CREATE DATABASE [" & nama & "]",conn)
+                    buat.ExecuteNonQuery()
+                End Using
+                Try
+                    Dim target As New SqlConnectionStringBuilder(master.ConnectionString) With {.InitialCatalog=nama}
+                    CekDatabase(New Database(target.ConnectionString))
+                Finally
+                    SqlConnection.ClearAllPools()
+                    Using drop As New SqlCommand("DROP DATABASE [" & nama & "]",conn)
+                        drop.ExecuteNonQuery()
+                    End Using
+                End Try
+            End Using
+        End If
+        Console.WriteLine(lulus & " pemeriksaan lulus.")
+    End Sub
+
+    Private Sub Cek(kondisi As Boolean, nama As String)
+        If Not kondisi Then Throw New Exception("Gagal - " & nama)
+        lulus+=1
+        Console.WriteLine("Lulus - " & nama)
+    End Sub
+
+    Private Sub Ditolak(Of T As Exception)(aksi As Action, nama As String)
+        Try
+            aksi()
+        Catch ex As T
+            Cek(True,nama)
+            Return
+        End Try
+        Throw New Exception("Operasi semestinya ditolak - " & nama)
+    End Sub
+
+    Private Sub CekMandiri()
+        Dim assembly=GetType(Database).Assembly
+        Dim parser As New TSql160Parser(True)
+        Dim resourceNames=assembly.GetManifestResourceNames().Where(Function(n) n.EndsWith(".sql")).ToArray()
+        Cek(resourceNames.Length=2,"Dua skrip SQL disertakan")
+        For Each resource In resourceNames
+            Using r As New StreamReader(assembly.GetManifestResourceStream(resource))
+                Dim sql=r.ReadToEnd()
+                Dim errors As IList(Of ParseError)=Nothing
+                parser.Parse(New StringReader(sql),errors)
+                If errors.Count>0 Then Throw New Exception(String.Join(vbLf,errors.Select(Function(e) e.Line & " " & e.Message)))
+                Cek(True,"Sintaks T-SQL " & resource.Split("."c).Reverse().Skip(1).First())
+                If resource.EndsWith("02_Contoh.sql") Then
+                    Dim hashes=Regex.Matches(sql,"0x([0-9a-f]{32}),0x([0-9a-f]{64})")
+                    Cek(hashes.Count=4,"Empat akun contoh")
+                    For Each m As Match In hashes
+                        Dim salt=Convert.FromHexString(m.Groups(1).Value)
+                        Dim ref=Convert.FromHexString(m.Groups(2).Value)
+                        Cek(CryptographicOperations.FixedTimeEquals(Database.Hash("KostDemo10!",salt),ref),"Sandi contoh cocok dengan hash SQL")
+                        Cek(Not CryptographicOperations.FixedTimeEquals(Database.Hash("salah",salt),ref),"Sandi keliru menghasilkan hash berbeda")
+                    Next
+                End If
+            End Using
+        Next
+        Dim viewer As New Kost(New Database(),4,"Alya","Penghuni",1)
+        Ditolak(Of UnauthorizedAccessException)(Sub() viewer.Kamar(),"Penghuni tidak bisa membaca daftar kamar pengelola")
+        Ditolak(Of UnauthorizedAccessException)(Sub() viewer.Penghuni(),"Penghuni tidak bisa membaca daftar penghuni lain")
+        Ditolak(Of UnauthorizedAccessException)(Sub() viewer.Bayar(1,50000,"Tunai"),"Penghuni tidak bisa mencatat penerimaan")
+        Dim owner As New Kost(New Database(),1,"Pemilik","Pemilik",0)
+        Ditolak(Of UnauthorizedAccessException)(Sub() owner.BuatTagihan(),"Pemilik hanya membaca data")
+    End Sub
+
+    Private Sub CekDatabase(db As Database)
+        db.Prepare()
+        db.Prepare()
+        Dim staf=db.Login("petugas01","KostDemo10!")
+        Dim pemilik=db.Login("pemilik01","KostDemo10!")
+        Dim alya=db.Login("alya","KostDemo10!")
+        Dim bima=db.Login("bima","KostDemo10!")
+        Cek(staf.Peran="Petugas" AndAlso pemilik.Peran="Pemilik" AndAlso alya.Peran="Penghuni" AndAlso bima.Peran="Penghuni","Login empat akun melalui basis data")
+        Cek(db.Login("alya","salah") Is Nothing,"Login dengan sandi keliru ditolak")
+        Dim tag=alya.Tagihan().Rows.Cast(Of DataRow)().Single()
+        Cek(CDec(tag("Sisa"))=300000D AndAlso bima.Tagihan().Rows.Count=1 AndAlso bima.Pembayaran(Today,True).Rows.Count=0,"Pemisahan data Alya dan Bima")
+        Dim id=CInt(tag("TagihanID"))
+        staf.Bayar(id,100000,"Tunai")
+        Ditolak(Of InvalidOperationException)(Sub() staf.Bayar(id,300000,"Tunai"),"Pembayaran berlebih ditolak")
+        staf.Bayar(id,200000,"QRIS")
+        Cek(CStr(alya.Tagihan().Rows(0)("Status"))="Lunas" AndAlso alya.Pembayaran(Today,True).Rows.Count=3,"Dua pembayaran baru melunasi tagihan")
+        Dim totals=pemilik.Pembayaran(Today).AsEnumerable().Sum(Function(r) CDec(r("JumlahBayar")))
+        Cek(totals=900000D,"Laporan pemilik berdasarkan kas masuk")
+        staf.BuatTagihan()
+        staf.BuatTagihan()
+        Cek(staf.Tagihan().Rows.Count=2,"Penerbitan tagihan berulang tidak menggandakan data")
+        Dim aktif=staf.Penghuni().Select("Username='alya'").Single()
+        Dim kosong=staf.Kamar().Select("NomorKamar='B-01'").Single()
+        Dim terisi=staf.Kamar().Select("NomorKamar='A-01'").Single()
+        Dim penghuni=CInt(aktif("PenghuniID")), sewa=CInt(aktif("SewaID"))
+        Ditolak(Of InvalidOperationException)(Sub() staf.UbahPenempatan(penghuni,sewa,CInt(terisi("KamarID"))),"Pindah ke kamar terisi ditolak")
+        staf.UbahPenempatan(penghuni,sewa,CInt(kosong("KamarID")))
+        Cek(alya.Riwayat().Rows.Count=2 AndAlso CStr(alya.Riwayat().Rows(0)("NomorKamar"))="B-01","Pindah kamar mempertahankan riwayat")
+        Cek(CDec(alya.Tagihan().Rows(0)("NominalTagihan"))=900000D,"Tarif baru tidak mengubah tagihan lama")
+        staf.UbahPenempatan(penghuni,sewa,0)
+        Cek(staf.Kamar().Select("NomorKamar='B-01'").Single()("Status").ToString()="Kosong","Keluar mengosongkan kamar")
+        Ditolak(Of SqlException)(Sub() staf.HapusPenghuni(penghuni),"Penghapusan penghuni dengan riwayat ditolak")
+        Cek(db.Login("alya","KostDemo10!") IsNot Nothing,"Rollback mempertahankan akun penghuni")
+        staf.SimpanPenghuni(0,"Penghuni Uji","0812345678","Keluarga","uji","KostUji10!")
+        Dim baru=CInt(staf.Penghuni().Select("Username='uji'").Single()("PenghuniID"))
+        staf.SimpanPenghuni(baru,"Penghuni Uji 2","0812345678","Keluarga","uji","")
+        Cek(db.Login("uji","KostUji10!").Nama="Penghuni Uji 2","Perubahan data dan akun konsisten")
+        staf.HapusPenghuni(baru)
+        Cek(db.Login("uji","KostUji10!") Is Nothing,"Hapus akun penghuni yang belum mempunyai riwayat")
+        staf.SimpanKamar(0,"Z-01",3,"Standar",850000,False)
+        Dim room=CInt(staf.Kamar().Select("NomorKamar='Z-01'").Single()("KamarID"))
+        staf.SimpanKamar(room,"Z-01",3,"Standar",850000,True)
+        Cek(CStr(staf.Kamar().Select("NomorKamar='Z-01'").Single()("Status"))="Perawatan","Status perawatan tercatat")
+        staf.HapusKamar(room)
+        Cek(staf.Kamar().Select("NomorKamar='Z-01'").Length=0,"Kamar kosong tanpa riwayat dapat dihapus")
+    End Sub
+End Module

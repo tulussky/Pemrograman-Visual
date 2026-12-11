@@ -1,0 +1,74 @@
+Friend Class EditorForm
+    Inherits Form
+    Private ReadOnly bidang As New TableLayoutPanel With {.ColumnCount=2,.RowCount=0,.Dock=DockStyle.Top,.AutoSize=True}
+
+    Public Sub New(judul As String)
+        Text=judul
+        StartPosition=FormStartPosition.CenterParent
+        FormBorderStyle=FormBorderStyle.FixedDialog
+        MinimizeBox=False
+        MaximizeBox=False
+        AutoSize=True
+        AutoSizeMode=AutoSizeMode.GrowAndShrink
+        BackColor=Kertas
+        Font=Huruf(10)
+        Padding=New Padding(20)
+        bidang.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute,165))
+        bidang.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute,290))
+        Controls.Add(bidang)
+        Dim header=Tulisan(judul,18,True)
+        bidang.Controls.Add(header,0,0)
+        bidang.SetColumnSpan(header,2)
+        bidang.RowCount=1
+    End Sub
+
+    Private Sub Field(nama As String,c As Control)
+        Dim n=bidang.RowCount
+        bidang.RowCount+=1
+        bidang.Controls.Add(Tulisan(nama,10),0,n)
+        c.Anchor=AnchorStyles.Left Or AnchorStyles.Right
+        c.Margin=New Padding(0,4,0,6)
+        bidang.Controls.Add(c,1,n)
+    End Sub
+
+    Public Function Isian(nama As String, awal As String, maksimal As Integer, Optional rahasia As Boolean=False) As TextBox
+        Dim x As New TextBox With {.Text=awal,.MaxLength=maksimal,.UseSystemPasswordChar=rahasia}
+        Field(nama,x)
+        Return x
+    End Function
+
+    Public Function Angka(nama As String, awal As Decimal, maks As Decimal) As NumericUpDown
+        Dim x As New NumericUpDown With {.Maximum=maks,.Minimum=1,.ThousandsSeparator=True,.Value=Math.Min(maks,Math.Max(1D,awal))}
+        Field(nama,x)
+        Return x
+    End Function
+
+    Public Function Daftar(nama As String, items As String()) As ComboBox
+        Dim x As New ComboBox With {.DropDownStyle=ComboBoxStyle.DropDownList}
+        x.Items.AddRange(items)
+        If items.Length>0 Then x.SelectedIndex=0
+        Field(nama,x)
+        Return x
+    End Function
+
+    Public Function Centang(nama As String, awal As Boolean) As CheckBox
+        Dim x As New CheckBox With {.Checked=awal}
+        Field(nama,x)
+        Return x
+    End Function
+
+    Public Sub Jalankan(owner As Form, simpan As Action)
+        Dim actions=Baris()
+        Dim ok=Tombol("Simpan",Sub()
+                                    simpan()
+                                    DialogResult=DialogResult.OK
+                                End Sub,True)
+        Dim batal=Tombol("Batal",Sub() DialogResult=DialogResult.Cancel)
+        actions.Controls.AddRange({ok,batal})
+        bidang.RowCount+=1
+        bidang.Controls.Add(actions,1,bidang.RowCount-1)
+        AcceptButton=ok
+        CancelButton=batal
+        ShowDialog(owner)
+    End Sub
+End Class

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>RuangKost</RootNamespace>
+    <StartupObject>RuangKost.Program</StartupObject>
+    <OptionStrict>On</OptionStrict>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="UjiTampilan" />
+    <Import Include="System.Windows.Forms" />
+    <Import Include="System.Drawing" />
+    <Import Include="System.Data" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
+    <EmbeddedResource Include="Database/*.sql" />
+    <EmbeddedResource Include="Assets/*.png;Assets/*.jpg" />
+  </ItemGroup>
+</Project>
