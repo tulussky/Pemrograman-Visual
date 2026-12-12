@@ -1,8 +1,11 @@
 Friend Class EditorForm
     Inherits Form
-    Private ReadOnly bidang As New TableLayoutPanel With {.ColumnCount=2,.RowCount=0,.Dock=DockStyle.Top,.AutoSize=True}
+    Private ReadOnly bidang As New TableLayoutPanel With {.ColumnCount=2,.RowCount=0,.AutoSize=True,.AutoSizeMode=AutoSizeMode.GrowAndShrink}
 
     Public Sub New(judul As String)
+        SuspendLayout()
+        AutoScaleDimensions=New SizeF(96,96)
+        AutoScaleMode=AutoScaleMode.Dpi
         Text=judul
         StartPosition=FormStartPosition.CenterParent
         FormBorderStyle=FormBorderStyle.FixedDialog
@@ -15,17 +18,22 @@ Friend Class EditorForm
         Padding=New Padding(20)
         bidang.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute,165))
         bidang.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute,290))
+        bidang.Location=New Point(Padding.Left,Padding.Top)
         Controls.Add(bidang)
         Dim header=Tulisan(judul,18,True)
+        header.MaximumSize=New Size(445,0)
         bidang.Controls.Add(header,0,0)
         bidang.SetColumnSpan(header,2)
         bidang.RowCount=1
+        ResumeLayout(True)
     End Sub
 
     Private Sub Field(nama As String,c As Control)
         Dim n=bidang.RowCount
         bidang.RowCount+=1
-        bidang.Controls.Add(Tulisan(nama,10),0,n)
+        Dim label=Tulisan(nama,10)
+        label.Anchor=AnchorStyles.Left
+        bidang.Controls.Add(label,0,n)
         c.Anchor=AnchorStyles.Left Or AnchorStyles.Right
         c.Margin=New Padding(0,4,0,6)
         bidang.Controls.Add(c,1,n)

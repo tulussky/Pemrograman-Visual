@@ -39,6 +39,17 @@ Friend Module VisualKamar
         End Using
     End Sub
 
+    Public Sub TeksPas(g As Graphics, isi As String, kotak As RectangleF, ukuran As Single, warna As Color,
+                       Optional tebal As Boolean=False)
+        If kotak.Width<=0 OrElse kotak.Height<=0 Then Return
+        Using f As New Font("Segoe UI",ukuran,If(tebal,FontStyle.Bold,FontStyle.Regular),GraphicsUnit.Pixel),
+              fmt As New StringFormat(StringFormat.GenericTypographic)
+            Dim lebar=g.MeasureString(isi,f,Integer.MaxValue,fmt).Width
+            If lebar>kotak.Width-2 Then ukuran*=Math.Max(1.0F,kotak.Width-2)/lebar
+        End Using
+        Teks(g,isi,kotak,ukuran,warna,tebal)
+    End Sub
+
     Public Sub KotakBulat(g As Graphics, area As RectangleF, radius As Single, isi As Color, Optional tepi As Color=Nothing)
         Using path As New GraphicsPath(), brush As New SolidBrush(isi)
             path.AddRoundedRectangle(area, New SizeF(radius,radius))
@@ -65,8 +76,9 @@ Friend Class PanelHunian
         rasio=proporsi
         statusHunian=jumlahStatus
         DoubleBuffered=True
+        ResizeRedraw=True
         Dock=DockStyle.Fill
-        Margin=New Padding(0,6,0,12)
+        Margin=New Padding(0,LogicalToDeviceUnits(3),0,LogicalToDeviceUnits(9))
         AccessibleRole=AccessibleRole.Graphic
         AccessibleName=String.Join(". ",judul,nilai,keterangan)
     End Sub
@@ -76,7 +88,7 @@ Friend Class PanelHunian
         Dim g=e.Graphics
         Dim scale=CSng(DeviceDpi)/96.0F
         Dim w=ClientSize.Width/scale, h=ClientSize.Height/scale
-        If w<2 OrElse h<2 Then Return
+        If w<60 OrElse h<40 Then Return
         g.ScaleTransform(scale,scale)
         g.SmoothingMode=SmoothingMode.AntiAlias
         g.InterpolationMode=InterpolationMode.HighQualityBicubic
@@ -86,16 +98,20 @@ Friend Class PanelHunian
             Using fond As New SolidBrush(Hutan)
                 g.FillRectangle(fond,0,0,w,h)
             End Using
-            Dim artW=Math.Min(w*0.43F,h*1.60F)
+            Dim artW=Math.Min(w*0.36F,h*1.5F)
             Dim artH=artW*2.0F/3.0F
             Dim x=w-artW-16
-            g.DrawImage(Aset("rumah.jpg"),x,(h-artH)/2,artW,artH)
-            Using fade As New LinearGradientBrush(New RectangleF(x-1,0,28,h),Hutan,Color.FromArgb(0,Hutan),0F)
-                g.FillRectangle(fade,x-1,0,26,h)
-            End Using
-            Dim lebar=x-42
-            Teks(g,judul,New RectangleF(24,13,lebar,24),14,Color.FromArgb(212,231,211),True)
-            Teks(g,nilai,New RectangleF(22,39,lebar,53),If(nilai.Length>9,34,44),Color.White,True)
+            If w>=505 Then
+                g.DrawImage(Aset("rumah.jpg"),x,(h-artH)/2,artW,artH)
+                Using fade As New LinearGradientBrush(New RectangleF(x-1,0,28,h),Hutan,Color.FromArgb(0,Hutan),0F)
+                    g.FillRectangle(fade,x-1,0,26,h)
+                End Using
+            Else
+                x=w-4
+            End If
+            Dim lebar=x-34
+            TeksPas(g,judul,New RectangleF(24,13,lebar,24),14,Color.FromArgb(212,231,211),True)
+            TeksPas(g,nilai,New RectangleF(22,39,lebar,53),If(nilai.Length>9,34,44),Color.White,True)
             If rasio.HasValue Then
                 Dim track=Math.Min(230.0F,lebar)
                 KotakBulat(g,New RectangleF(25,100,track,6),3,Color.FromArgb(65,98,79))
@@ -116,7 +132,7 @@ Friend Class PanelHunian
                     Teks(g,labels(i),New RectangleF(cx,88,space-4,22),12,Color.FromArgb(218,231,213))
                 Next
             Else
-                Teks(g,keterangan,New RectangleF(24,If(rasio.HasValue,115,98),lebar,23),13,Color.FromArgb(231,239,227))
+                TeksPas(g,keterangan,New RectangleF(24,If(rasio.HasValue,115,98),lebar,23),13,Color.FromArgb(231,239,227))
             End If
         End Using
     End Sub
@@ -136,6 +152,8 @@ Friend Class TombolKamar
         AccessibleName=String.Join(", ",nomor,status,tipe,nama,tarif)
         Text=nomor
         AutoSize=False
+        ResizeRedraw=True
+        DoubleBuffered=True
         FlatStyle=FlatStyle.Flat
         Size=New Size(lebar,140)
         Margin=New Padding(0,2,10,8)
@@ -168,15 +186,15 @@ Friend Class TombolKamar
             fg=Color.FromArgb(137,78,22)
             bg=Color.FromArgb(250,232,204)
         End If
-        Dim pill=If(status="Perawatan",80,61)
+        Dim pill=If(status="Perawatan",92,71)
         KotakBulat(g,New RectangleF(w-pill-12,13,pill,22),11,bg)
         Using dot As New SolidBrush(fg)
             g.FillEllipse(dot,w-pill-4,21,6,6)
         End Using
         Teks(g,status,New RectangleF(w-pill+6,13,pill-19,22),11,fg,True)
-        Teks(g,nomor,New RectangleF(13,11,w-pill-31,28),23,Tinta,True)
+        TeksPas(g,nomor,New RectangleF(13,11,w-pill-31,28),23,Tinta,True)
         Teks(g,tipe,New RectangleF(14,44,w-28,20),13,Redup)
-        Teks(g,tarif,New RectangleF(14,64,w-28,22),14,Tinta,True)
+        TeksPas(g,tarif,New RectangleF(14,64,w-28,22),14,Tinta,True)
         Using p As New Pen(Garis)
             g.DrawLine(p,14,h-39,w-14,h-39)
         End Using

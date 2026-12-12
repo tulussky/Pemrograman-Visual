@@ -22,6 +22,7 @@ Module Program
             Using login As New LoginForm(db)
                 login.Show()
                 Foto(login,folder,"01-login")
+                TataLetak.Periksa(login)
             End Using
             Using petugas As New UtamaForm(db.Login("petugas01","KostDemo10!"))
                 petugas.Show()
@@ -31,15 +32,18 @@ Module Program
                 Foto(petugas,folder,"03-penghuni")
                 Buka(petugas,"Tagihan")
                 Foto(petugas,folder,"04-tagihan")
+                TataLetak.UjiHalaman(petugas)
             End Using
             Using pemilik As New UtamaForm(db.Login("pemilik01","KostDemo10!"))
                 pemilik.Show()
                 Buka(pemilik,"Laporan bulanan")
                 Foto(pemilik,folder,"05-laporan")
+                TataLetak.UjiHalaman(pemilik)
             End Using
             Using penghuni As New UtamaForm(db.Login("alya","KostDemo10!"))
                 penghuni.Show()
                 Foto(penghuni,folder,"06-kost-saya")
+                TataLetak.UjiHalaman(penghuni)
             End Using
             Dim laporan=Path.Combine(Directory.GetCurrentDirectory(),"Laporan.html")
             If File.Exists(laporan) Then

@@ -105,22 +105,28 @@ Friend Partial Class UtamaForm
         Dim g=Tabel(data)
         Dim tools=Baris()
         If Not pribadi Then
-            Dim bulan As New DateTimePicker With {.Format=DateTimePickerFormat.Custom,.CustomFormat="MMMM yyyy",.ShowUpDown=True,.Value=periodeLaporan,.Width=165}
-            tools.Controls.Add(Tulisan("Bulan penerimaan",10,True))
-            tools.Controls.Add(bulan)
+            Dim label=Tulisan("Periode",10,True)
+            label.Anchor=AnchorStyles.Left
+            Dim bulan As New ComboBox With {.DropDownStyle=ComboBoxStyle.DropDownList,.Width=Px(126),.Anchor=AnchorStyles.Left,.AccessibleName="Bulan penerimaan"}
+            For i=1 To 12
+                bulan.Items.Add(New Date(periodeLaporan.Year,i,1).ToString("MMMM"))
+            Next
+            bulan.SelectedIndex=periodeLaporan.Month-1
+            Dim tahun As New NumericUpDown With {.Minimum=1753,.Maximum=9998,.Value=periodeLaporan.Year,.Width=Px(80),.Anchor=AnchorStyles.Left,.AccessibleName="Tahun penerimaan"}
+            tools.Controls.AddRange({label,bulan,tahun})
             tools.Controls.Add(Tombol("Tampilkan",Sub()
-                periodeLaporan=bulan.Value
+                periodeLaporan=New Date(CInt(tahun.Value),bulan.SelectedIndex+1,1)
                 Buka(halaman)
             End Sub))
         End If
         tools.Controls.Add(Pencarian(g,data,"Cari nama, petugas, atau metode","NamaLengkap","Petugas","MetodeBayar"))
         Tambah(body,tools)
-        Dim cards=Baris()
-        cards.Controls.Add(Kartu(If(pribadi,"Total dibayarkan","Penerimaan periode ini"),Rp(data.AsEnumerable().Sum(Function(r) CDec(r("JumlahBayar"))))))
-        cards.Controls.Add(Kartu("Transaksi",data.Rows.Count.ToString()))
+        Dim cards As New DeretStatistik()
+        cards.Tambah(If(pribadi,"Total dibayarkan","Penerimaan periode ini"),Rp(data.AsEnumerable().Sum(Function(r) CDec(r("JumlahBayar")))))
+        cards.Tambah("Transaksi",data.Rows.Count.ToString())
         If Not pribadi Then
             Dim sisa=sesi.Tagihan().AsEnumerable().Where(Function(r) CDate(r("Periode")).Year=periodeLaporan.Year AndAlso CDate(r("Periode")).Month=periodeLaporan.Month).Sum(Function(r) CDec(r("Sisa")))
-            cards.Controls.Add(Kartu("Sisa tagihan periode ini",Rp(sisa)))
+            cards.Tambah("Sisa tagihan periode ini",Rp(sisa))
         End If
         Tambah(body,cards)
         Tambah(body,g,True)

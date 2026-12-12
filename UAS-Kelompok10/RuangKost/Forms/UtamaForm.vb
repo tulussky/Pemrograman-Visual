@@ -1,7 +1,7 @@
 Friend Partial Class UtamaForm
     Inherits Form
     Private ReadOnly sesi As Kost
-    Private ReadOnly isi As New Panel With {.Dock=DockStyle.Fill,.Padding=New Padding(26,20,24,16),.BackColor=Kertas}
+    Private ReadOnly isi As New Panel With {.Dock=DockStyle.Fill,.BackColor=Kertas,.AutoScroll=True}
     Private ReadOnly navigasi As New FlowLayoutPanel With {.Dock=DockStyle.Fill,.FlowDirection=FlowDirection.TopDown,.WrapContents=False,.AutoScroll=True}
     Private halaman As String
     Private periodeLaporan As Date=Date.Today
@@ -9,18 +9,34 @@ Friend Partial Class UtamaForm
     Public Sub New(akun As Kost)
         sesi=akun
         Text="Ruang Kost • " & sesi.Peran
+        AutoScaleMode=AutoScaleMode.Dpi
         Font=Huruf(10)
         StartPosition=FormStartPosition.CenterScreen
-        MinimumSize=New Size(890,580)
-        Size=New Size(Math.Min(1280,Screen.FromControl(Me).WorkingArea.Width),Math.Min(845,Screen.FromControl(Me).WorkingArea.Height))
-        Dim side As New Panel With {.Dock=DockStyle.Left,.Width=205,.Padding=New Padding(14,20,12,12),.BackColor=Color.White}
-        Dim merek As New Panel With {.Size=New Size(172,58),.Margin=Padding.Empty}
-        Dim logo As New PictureBox With {.Image=Aset("merek.png"),.SizeMode=PictureBoxSizeMode.Zoom,.Bounds=New Rectangle(0,3,34,34)}
-        Dim merk=Tulisan("Ruang Kost",17,True)
-        merk.Location=New Point(40,5)
+        Dim area=Screen.FromControl(Me).WorkingArea
+        MinimumSize=New Size(Math.Min(Px(760),area.Width),Math.Min(Px(480),area.Height))
+        Size=New Size(Math.Min(Px(1320),area.Width),Math.Min(Px(820),area.Height))
+        AddHandler Load,Sub()
+            isi.Padding=New Padding(Px(22),Px(12),Px(22),Px(16))
+            Controls.Add(isi)
+            Controls.Add(MenuSamping())
+        End Sub
+        AddHandler Shown,Sub() Aman(Sub() Buka(halaman))
+        AddHandler isi.ClientSizeChanged,Sub() UkurHalaman()
+    End Sub
+
+    ' Ukuran desain dalam piksel logis. Halaman baru dibuat setelah form sudah tampil.
+    Private Function Px(n As Integer) As Integer
+        Return LogicalToDeviceUnits(n)
+    End Function
+
+    Private Function MenuSamping() As Panel
+        Dim side As New Panel With {.Dock=DockStyle.Left,.Padding=New Padding(Px(12),Px(16),Px(12),Px(12)),.BackColor=Color.White}
+        Dim merk=Tulisan("Ruang Kost",16,True)
+        Dim merek As New Panel With {.Dock=DockStyle.Top,.Height=Px(57)}
+        Dim logo As New PictureBox With {.Image=Aset("merek.png"),.SizeMode=PictureBoxSizeMode.Zoom,.Bounds=New Rectangle(Px(5),0,Px(34),Px(34))}
+        merk.Location=New Point(Px(46),Math.Max(0,(logo.Height-merk.PreferredHeight) \ 2))
         merek.Controls.AddRange({logo,merk})
-        navigasi.Controls.Add(merek)
-        Dim ikon As New ImageList With {.ImageSize=New Size(20,20),.ColorDepth=ColorDepth.Depth32Bit}
+        Dim ikon As New ImageList With {.ImageSize=New Size(Px(19),Px(19)),.ColorDepth=ColorDepth.Depth32Bit}
         For Each namaIkon In {"ringkasan","denah","orang","tagihan","laporan","riwayat"}
             ikon.Images.Add(namaIkon,Aset(namaIkon & ".png"))
         Next
@@ -31,42 +47,91 @@ Friend Partial Class UtamaForm
         Else
             links={"Ringkasan","Denah kamar","Data penghuni","Tagihan","Laporan bulanan","Riwayat kamar"}
         End If
+        halaman=links(0)
+        Dim lebar=Math.Max(Px(182),merk.Left+merk.PreferredWidth+Px(6))
         For Each link In links
             Dim tujuan=link
             Dim b=Tombol(tujuan,Sub() Buka(tujuan))
             b.AutoSize=False
-            b.Size=New Size(175,41)
             b.TextAlign=ContentAlignment.MiddleLeft
             b.FlatAppearance.BorderSize=0
+            b.FlatAppearance.MouseOverBackColor=Color.FromArgb(237,245,239)
             b.Tag=tujuan
             b.ImageList=ikon
             b.ImageKey=IkonMenu(tujuan)
             b.ImageAlign=ContentAlignment.MiddleLeft
             b.TextImageRelation=TextImageRelation.ImageBeforeText
-            b.Padding=New Padding(10,3,4,3)
-            b.Margin=New Padding(0,2,0,3)
-            b.BackColor=Color.White
-            b.ForeColor=Tinta
+            b.Padding=New Padding(Px(10),0,Px(5),0)
+            b.Margin=New Padding(0,0,0,Px(4))
+            b.Height=Math.Max(Px(41),b.Font.Height+Px(16))
+            lebar=Math.Max(lebar,TextRenderer.MeasureText(tujuan,b.Font).Width+Px(58))
             navigasi.Controls.Add(b)
         Next
+        side.Width=lebar+side.Padding.Horizontal
+        AddHandler navigasi.ClientSizeChanged,Sub()
+            For Each b As Control In navigasi.Controls
+                b.Width=Math.Max(1,navigasi.ClientSize.Width-navigasi.Padding.Horizontal)
+            Next
+        End Sub
         Dim keluar=Tombol("Keluar akun",Sub() Close())
         keluar.Dock=DockStyle.Bottom
-        Dim akunPanel As New Panel With {.Dock=DockStyle.Bottom,.Height=70,.BackColor=Kertas}
+        Dim akunPanel As New Panel With {.Dock=DockStyle.Bottom,.Height=Px(68),.BackColor=Kertas,.Padding=New Padding(Px(12),Px(9),Px(8),Px(8))}
         Dim namaAkun=Tulisan(sesi.Nama,10,True)
         namaAkun.AutoSize=False
         namaAkun.AutoEllipsis=True
-        namaAkun.SetBounds(10,10,156,23)
+        namaAkun.Dock=DockStyle.Fill
+        namaAkun.TextAlign=ContentAlignment.MiddleLeft
         Dim peranAkun=Tulisan(sesi.Peran,9)
         peranAkun.ForeColor=Redup
-        peranAkun.Location=New Point(10,34)
+        peranAkun.Dock=DockStyle.Bottom
         akunPanel.Controls.AddRange({namaAkun,peranAkun})
-        side.Controls.Add(navigasi)
-        side.Controls.Add(akunPanel)
-        side.Controls.Add(keluar)
-        Controls.Add(isi)
-        Controls.Add(side)
-        halaman=links(0)
-        AddHandler Shown,Sub() Aman(Sub() Buka(halaman))
+        side.Controls.AddRange({navigasi,merek,akunPanel,keluar})
+        Return side
+    End Function
+
+    Protected Overrides Function ProcessCmdKey(ByRef msg As Message,keyData As Keys) As Boolean
+        If keyData=Keys.F5 Then
+            Aman(Sub() Buka(halaman))
+            Return True
+        End If
+        If keyData=(Keys.Control Or Keys.F) Then
+            Dim cari=TryCast(isi.Controls.Find("Cari",True).FirstOrDefault(),TextBox)
+            If cari IsNot Nothing Then
+                cari.Focus()
+                cari.SelectAll()
+                Return True
+            End If
+        End If
+        Return MyBase.ProcessCmdKey(msg,keyData)
+    End Function
+
+    Private Function Kepala(judul As String) As TableLayoutPanel
+        Dim head As New TableLayoutPanel With {.Dock=DockStyle.Fill,.ColumnCount=3,.RowCount=1,.AutoSize=True,.Margin=New Padding(0,0,0,Px(8))}
+        head.ColumnStyles.Add(New ColumnStyle(SizeType.Percent,100))
+        head.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))
+        head.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))
+        Dim title=Tulisan(judul,21,True)
+        title.Anchor=AnchorStyles.Left
+        Dim hari=Tulisan(Date.Today.ToString("ddd, dd MMM yyyy"),10)
+        hari.Anchor=AnchorStyles.Right
+        hari.Margin=New Padding(0,0,Px(14),0)
+        hari.ForeColor=Redup
+        Dim ulang=Tombol("Muat ulang",Sub() Buka(halaman))
+        ulang.Anchor=AnchorStyles.Right
+        ulang.Margin=Padding.Empty
+        head.Controls.Add(title,0,0)
+        head.Controls.Add(hari,1,0)
+        head.Controls.Add(ulang,2,0)
+        AddHandler head.SizeChanged,Sub()
+            hari.Visible=head.Width>=title.PreferredWidth+hari.PreferredWidth+ulang.PreferredSize.Width+Px(48)
+        End Sub
+        Return head
+    End Function
+
+    Private Sub UkurHalaman()
+        If isi.Controls.Count=0 Then Return
+        Dim body=isi.Controls(0)
+        body.MinimumSize=New Size(0,Math.Max(0,isi.ClientSize.Height-isi.Padding.Vertical))
     End Sub
 
     Private Sub Buka(judul As String)
@@ -81,19 +146,14 @@ Friend Partial Class UtamaForm
             While isi.Controls.Count>0
                 isi.Controls(0).Dispose()
             End While
+            isi.AutoScrollPosition=Point.Empty
             Dim body=Kolom()
+            body.Dock=DockStyle.Top
+            body.AutoSize=True
+            body.AutoSizeMode=AutoSizeMode.GrowAndShrink
             isi.Controls.Add(body)
-            Dim head As New TableLayoutPanel With {.Dock=DockStyle.Fill,.ColumnCount=2,.AutoSize=True,.Margin=Padding.Empty}
-            head.ColumnStyles.Add(New ColumnStyle(SizeType.Percent,100))
-            head.ColumnStyles.Add(New ColumnStyle(SizeType.AutoSize))
-            head.Controls.Add(Tulisan(judul,24,True),0,0)
-            Dim konteks=Baris()
-            Dim hari=Tulisan(Date.Today.ToString("ddd, dd MMM yyyy"),9)
-            hari.Margin=New Padding(0,9,12,2)
-            hari.ForeColor=Redup
-            konteks.Controls.AddRange({hari,Tombol("Muat ulang",Sub() Buka(halaman))})
-            head.Controls.Add(konteks,1,0)
-            Tambah(body,head)
+            UkurHalaman()
+            Tambah(body,Kepala(judul))
             Select Case judul
                 Case "Ringkasan","Kost saya"
                     Ringkasan(body)
@@ -128,29 +188,17 @@ Friend Partial Class UtamaForm
         body.RowStyles(body.RowCount-1).Height=body.LogicalToDeviceUnits(167)
     End Sub
 
-    Private Shared Function Kartu(nama As String, nilai As String) As Panel
-        Dim box As New Panel With {.Size=New Size(205,80),.Margin=New Padding(0,3,9,6),.Padding=New Padding(10),.BackColor=Color.White}
-        Dim label=Tulisan(nama,10)
-        label.Location=New Point(11,9)
-        label.ForeColor=Redup
-        Dim angka=Tulisan(nilai,17,True)
-        angka.Location=New Point(10,34)
-        Dim garis As New Panel With {.BackColor=Color.FromArgb(112,145,112),.Height=3,.Dock=DockStyle.Bottom}
-        box.Controls.AddRange({label,angka,garis})
-        Return box
-    End Function
-
     Private Sub Ringkasan(body As TableLayoutPanel)
         Dim bills=sesi.Tagihan()
         Dim openBills=bills.AsEnumerable().Where(Function(r) CDec(r("Sisa"))>0).ToList()
-        Dim cards=Baris()
+        Dim cards As New DeretStatistik()
         If sesi.Peran="Penghuni" Then
             Dim kamarAktif=sesi.Riwayat().AsEnumerable().FirstOrDefault(Function(r) r.IsNull("TanggalKeluar"))
             Dim nomor=If(kamarAktif Is Nothing,"Belum ditempati",CStr(kamarAktif("NomorKamar")))
             Dim sejak=If(kamarAktif Is Nothing,sesi.Nama,sesi.Nama & "   ·   Sejak " & CDate(kamarAktif("TanggalMasuk")).ToString("d MMMM yyyy"))
             TambahSorotan(body,New PanelHunian("Kamar saya",nomor,sejak))
             Dim total=bills.AsEnumerable().Sum(Function(r) CDec(r("Dibayar")))
-            cards.Controls.Add(Kartu("Total sudah dibayar",Rp(total)))
+            cards.Tambah("Total sudah dibayar",Rp(total))
         Else
             Dim bulan=bills.AsEnumerable().Where(Function(r) CDate(r("Periode")).Year=Date.Today.Year AndAlso CDate(r("Periode")).Month=Date.Today.Month).ToList()
             Dim tagih=bulan.Sum(Function(r) CDec(r("NominalTagihan")))
@@ -160,14 +208,14 @@ Friend Partial Class UtamaForm
                           proporsi.ToString("0%"),Rp(lunas) & " dari " & Rp(tagih) & " sudah dibayar",proporsi))
             Dim rooms=sesi.Kamar()
             Dim terisi=rooms.AsEnumerable().Count(Function(r) CStr(r("Status"))="Terisi")
-            cards.Controls.Add(Kartu("Kamar terisi",terisi & " dari " & rooms.Rows.Count))
+            cards.Tambah("Kamar terisi",terisi & " dari " & rooms.Rows.Count)
             Dim kas=sesi.Pembayaran(Date.Today).AsEnumerable().Sum(Function(r) CDec(r("JumlahBayar")))
-            cards.Controls.Add(Kartu("Pemasukan bulan ini",Rp(kas)))
+            cards.Tambah("Pemasukan bulan ini",Rp(kas))
         End If
-        cards.Controls.Add(Kartu("Sisa seluruh tagihan",Rp(openBills.Sum(Function(r) CDec(r("Sisa"))))))
+        cards.Tambah("Sisa seluruh tagihan",Rp(openBills.Sum(Function(r) CDec(r("Sisa")))))
         If sesi.Peran<>"Penghuni" Then
             Dim terlambat=openBills.Where(Function(r) CStr(r("Status"))="Menunggak").Sum(Function(r) CDec(r("Sisa")))
-            cards.Controls.Add(Kartu("Lewat jatuh tempo",Rp(terlambat)))
+            cards.Tambah("Lewat jatuh tempo",Rp(terlambat),terlambat>0)
         End If
         Tambah(body,cards)
         Tambah(body,Tulisan("Tagihan belum lunas",14,True))
@@ -188,15 +236,17 @@ Friend Partial Class UtamaForm
         TambahSorotan(body,New PanelHunian("Tingkat hunian",proporsi.ToString("0%"),
                       terisi & " terisi     ·     " & kosong & " kosong     ·     " & dirawat & " perawatan",proporsi,{terisi,kosong,dirawat}))
         Dim tools=Baris()
-        Dim cari As New TextBox With {.Width=250,.PlaceholderText="Cari nomor kamar atau penghuni",.Margin=New Padding(0,7,10,5)}
-        Dim filter As New ComboBox With {.DropDownStyle=ComboBoxStyle.DropDownList,.Width=146,.AccessibleName="Filter status kamar",.Margin=New Padding(0,7,10,5)}
+        Dim cari=KotakCari("Cari nomor kamar atau penghuni")
+        Dim filter As New ComboBox With {.DropDownStyle=ComboBoxStyle.DropDownList,.Width=Px(146),.AccessibleName="Filter status kamar",.Anchor=AnchorStyles.Left,.Margin=New Padding(0,4,Px(10),4)}
         filter.Items.AddRange({"Semua status","Terisi","Kosong","Perawatan"})
         filter.SelectedIndex=0
         tools.Controls.AddRange({cari,filter})
         If sesi.Peran="Petugas" Then tools.Controls.Add(Tombol("+  Tambah kamar",Sub() EditKamar(Nothing),True))
         Tambah(body,tools)
-        Dim daftar As New FlowLayoutPanel With {.Dock=DockStyle.Fill,.FlowDirection=FlowDirection.TopDown,.WrapContents=False,.AutoScroll=True}
+        Dim daftar As New Panel With {.Dock=DockStyle.Fill,.Margin=Padding.Empty,.MinimumSize=New Size(0,Px(175)),.AutoScroll=True}
         Tambah(body,daftar,True)
+        Dim petunjuk As New ToolTip()
+        AddHandler daftar.Disposed,Sub() petunjuk.Dispose()
         Dim sedangMenggambar As Boolean
         Dim ukuranTerakhir As Integer=-1
         Dim gambar As Action=Sub()
@@ -204,6 +254,7 @@ Friend Partial Class UtamaForm
             sedangMenggambar=True
             daftar.SuspendLayout()
             Try
+                petunjuk.RemoveAll()
                 While daftar.Controls.Count>0
                     daftar.Controls(0).Dispose()
                 End While
@@ -212,24 +263,33 @@ Friend Partial Class UtamaForm
                     Dim kata=r("NomorKamar").ToString() & " " & r("NamaLengkap").ToString()
                     Return cocok AndAlso kata.Contains(cari.Text.Trim(),StringComparison.CurrentCultureIgnoreCase)
                 End Function)
-                Dim ruang=Math.Max(200,daftar.Width-SystemInformation.VerticalScrollBarWidth-daftar.LogicalToDeviceUnits(7))
-                Dim kolom=Math.Clamp(ruang \ daftar.LogicalToDeviceUnits(205),1,5)
-                Dim lebar=ruang \ kolom-daftar.LogicalToDeviceUnits(10)
+                Dim ruang=Math.Max(Px(200),daftar.Width-Px(20))
+                Dim jarak=Px(10)
+                Dim kolom=Math.Clamp((ruang+jarak) \ Px(221),1,5)
+                Dim lebar=(ruang-jarak*(kolom-1)) \ kolom
+                Dim y=0
+                daftar.AutoScrollPosition=Point.Empty
                 For Each lantai In hasil.GroupBy(Function(r) CInt(r("Lantai")))
-                    daftar.Controls.Add(Tulisan("Lantai " & lantai.Key,14,True))
+                    Dim judul=Tulisan("Lantai " & lantai.Key,13,True)
+                    judul.Location=New Point(0,y)
+                    daftar.Controls.Add(judul)
+                    y+=judul.PreferredHeight+Px(8)
                     For Each deret In lantai.Chunk(kolom)
-                        Dim bar=Baris()
-                        bar.WrapContents=False
+                        Dim x=0
                         For Each kamar In deret
                             Dim row=kamar
                             Dim kartu As New TombolKamar(row,lebar,Sub() DetailKamar(row))
-                            kartu.Height=daftar.LogicalToDeviceUnits(132)
-                            bar.Controls.Add(kartu)
+                            kartu.SetBounds(x,y,lebar,Px(132))
+                            petunjuk.SetToolTip(kartu,kartu.AccessibleName)
+                            daftar.Controls.Add(kartu)
+                            x+=lebar+jarak
                         Next
-                        daftar.Controls.Add(bar)
+                        y+=Px(132)+jarak
                     Next
+                    y+=Px(5)
                 Next
                 If daftar.Controls.Count=0 Then daftar.Controls.Add(Tulisan("Kamar tidak ditemukan.",11))
+                daftar.AutoScrollMinSize=New Size(0,y)
                 ukuranTerakhir=daftar.Width
             Finally
                 daftar.ResumeLayout(True)
@@ -238,24 +298,35 @@ Friend Partial Class UtamaForm
         End Sub
         AddHandler cari.TextChanged,Sub() gambar()
         AddHandler filter.SelectedIndexChanged,Sub() gambar()
-        AddHandler daftar.SizeChanged,Sub()
-            If daftar.Width<>ukuranTerakhir Then gambar()
+        ' Tunggu ukuran akhir dari TableLayoutPanel, termasuk ruang yang dipakai scrollbar.
+        Dim tertunda=False
+        Dim aturUlang As Action=Sub()
+            If tertunda OrElse Not daftar.IsHandleCreated OrElse daftar.Disposing Then Return
+            tertunda=True
+            daftar.BeginInvoke(Sub()
+                tertunda=False
+                If Not daftar.IsDisposed AndAlso daftar.Width<>ukuranTerakhir Then gambar()
+            End Sub)
         End Sub
-        gambar()
+        AddHandler daftar.HandleCreated,Sub() aturUlang()
+        AddHandler daftar.SizeChanged,Sub() aturUlang()
+        aturUlang()
     End Sub
 
     Private Sub DetailKamar(r As DataRow)
-        Using f As New Form With {.Text="Detail kamar",.StartPosition=FormStartPosition.CenterParent,.ClientSize=New Size(494,365),
-                                  .FormBorderStyle=FormBorderStyle.FixedDialog,.MinimizeBox=False,.MaximizeBox=False,.BackColor=Kertas,.Padding=New Padding(18)}
+        Using f As New Form With {.Text="Detail kamar",.StartPosition=FormStartPosition.CenterParent,.AutoScaleMode=AutoScaleMode.Dpi,.ClientSize=New Size(Px(560),Px(392)),.AutoScroll=True,
+                                  .FormBorderStyle=FormBorderStyle.FixedDialog,.MinimizeBox=False,.MaximizeBox=False,.BackColor=Kertas,.Padding=New Padding(Px(18)),.Font=Font}
             Dim t=Kolom()
+            t.Dock=DockStyle.Top
+            t.AutoSize=True
             f.Controls.Add(t)
             Dim info=r("Status").ToString() & "    ·    " & r("TipeKamar").ToString() & "    ·    Lantai " & r("Lantai").ToString()
             TambahSorotan(t,New PanelHunian("Detail kamar",CStr(r("NomorKamar")),info))
-            Dim cards=Baris()
-            cards.Controls.Add(Kartu("Tarif standar / bulan",Rp(CDec(r("TarifStandar")))))
+            Dim cards As New DeretStatistik()
+            cards.Tambah("Tarif standar / bulan",Rp(CDec(r("TarifStandar"))))
             If Not r.IsNull("PenghuniID") Then
                 Dim sisa=sesi.Tagihan().AsEnumerable().Where(Function(x) CInt(x("PenghuniID"))=CInt(r("PenghuniID"))).Sum(Function(x) CDec(x("Sisa")))
-                cards.Controls.Add(Kartu("Sisa tagihan penghuni",Rp(sisa)))
+                cards.Tambah("Sisa tagihan penghuni",Rp(sisa))
             End If
             Tambah(t,cards)
             If Not r.IsNull("PenghuniID") Then

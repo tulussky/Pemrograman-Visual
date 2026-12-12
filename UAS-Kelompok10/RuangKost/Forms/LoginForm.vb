@@ -10,30 +10,35 @@ Friend Class LoginForm
     Private siap As Boolean
 
     Public Sub New(database As Database)
+        SuspendLayout()
+        AutoScaleDimensions=New SizeF(96,96)
+        AutoScaleMode=AutoScaleMode.Dpi
         db=database
         Text="Ruang Kost • Masuk"
         Font=Huruf(11)
         StartPosition=FormStartPosition.CenterScreen
         FormBorderStyle=FormBorderStyle.FixedDialog
         MaximizeBox=False
-        ClientSize=New Size(840,460)
+        ClientSize=New Size(812,425)
         BackColor=Color.White
         Dim brand As New Panel With {.Dock=DockStyle.Left,.Width=365,.BackColor=Hutan}
-        Dim kediaman As New PictureBox With {.Image=Aset("rumah.jpg"),.SizeMode=PictureBoxSizeMode.Zoom,.Bounds=New Rectangle(0,152,365,264)}
-        Dim mark=Tulisan("Ruang Kost",30,True)
+        Dim kediaman As New PictureBox With {.Image=Aset("rumah.jpg"),.SizeMode=PictureBoxSizeMode.Zoom,.Bounds=New Rectangle(0,132,365,247)}
+        Dim mark=Tulisan("Ruang Kost",27,True)
         mark.Location=New Point(28,49)
         mark.ForeColor=Color.White
         Dim line As New Panel With {.Size=New Size(40,4),.Location=New Point(31,34),.BackColor=Aksen}
         brand.Controls.AddRange({mark,line,kediaman})
-        Dim entry As New FlowLayoutPanel With {.Dock=DockStyle.Fill,.FlowDirection=FlowDirection.TopDown,.WrapContents=False,.Padding=New Padding(45,64,15,12)}
+        Dim entry As New FlowLayoutPanel With {.Dock=DockStyle.Fill,.FlowDirection=FlowDirection.TopDown,.WrapContents=False,.Padding=New Padding(52,46,15,12)}
         Dim masuk=Tombol("Masuk",AddressOf Buka,True)
         masuk.MinimumSize=New Size(300,40)
         entry.Controls.AddRange({Tulisan("Masuk ke akun",22,True),Tulisan("Username",10,True),pengguna,Tulisan("Kata sandi",10,True),sandi,masuk,pesan})
         pesan.MaximumSize=New Size(345,90)
         pesan.ForeColor=Color.Maroon
+        entry.AutoScroll=True
         Controls.Add(entry)
         Controls.Add(brand)
         AcceptButton=masuk
+        ResumeLayout(True)
     End Sub
 
     Private Shared Function LocalDbTerpasang() As Boolean

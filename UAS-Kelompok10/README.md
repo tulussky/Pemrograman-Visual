@@ -18,6 +18,15 @@ Proyek UAS Pemrograman Visual Kelompok 10 — Tulus, Yunus, Daffa, dan Brando. A
 
 Akun ini khusus demonstrasi. Pada halaman **Data penghuni → Tambah penghuni**, petugas bisa membuat identitas dan akun penghuni baru dalam satu penyimpanan. Hak akses berlaku di dalam aplikasi. LocalDB memakai autentikasi Windows dan tersimpan pada komputer pengguna.
 
+### Tampilan dan pintasan
+
+Ekstrak pembaruan ke folder baru. Gunakan akun Windows yang sama agar data LocalDB sebelumnya tetap tersedia. Kartu ringkasan menyesuaikan jumlah kolom saat jendela diubah ukurannya. Jika tabel lebih lebar dari jendela, gulir mendatar di bagian bawah tabel untuk melihat kolom berikutnya.
+
+- **Ctrl+F** memilih kolom pencarian pada halaman yang menyediakannya.
+- **Esc** mengosongkan pencarian ketika kursor berada di kolom tersebut.
+- **F5** memuat ulang halaman aktif.
+- Pada **Laporan bulanan**, pilih bulan dan tahun, lalu tekan **Tampilkan**.
+
 ## Pratinjau di Mac
 
 Lihat [PDF pratinjau](Pratinjau-Mac/Pratinjau-Ruang-Kost.pdf) atau [unduh galeri HTML](Pratinjau-Mac/Pratinjau-Ruang-Kost.html?raw=true) dan buka di Safari. Galeri menggambarkan tampilan form dengan data contoh. Pada denah, cari penghuni, pilih status kamar, lalu klik kartu untuk membuka detail. Model bangunan merupakan ilustrasi.
@@ -49,7 +58,7 @@ dotnet run --project Uji/Data/UjiData.vbproj
 dotnet run --project Uji/Tampilan/UjiTampilan.vbproj
 ```
 
-Perintah pertama menguji login, isolasi data, cicilan, perhitungan pemasukan, pindah/keluar, perlindungan riwayat, dan CRUD melalui LocalDB. Perintah kedua membuka form asli dan menyimpan enam PNG di **Screenshot/<waktu>**. Jika dijalankan dari folder solution, utilitas juga membuat **Laporan-dengan-screenshot.html** di folder hasil. Buka dokumen itu di browser dan pilih Cetak → Simpan sebagai PDF untuk menyertakan gambar asli. Jalankan pada desktop Windows yang terbuka dan biarkan jendela aplikasi terlihat selama pengambilan gambar. Untuk memeriksa skrip, hash, dan pembatasan peran pada mesin tanpa LocalDB:
+Perintah pertama menguji login, isolasi data, cicilan, perhitungan pemasukan, pindah/keluar, perlindungan riwayat, dan CRUD melalui LocalDB. Perintah kedua memeriksa ukuran tombol, kartu dan kolom tabel saat lebar jendela berubah pada ketiga peran, lalu menyimpan enam PNG di **Screenshot/<waktu>**. Jika dijalankan dari folder solution, utilitas juga membuat **Laporan-dengan-screenshot.html** di folder hasil. Buka dokumen itu di browser dan pilih Cetak → Simpan sebagai PDF untuk menyertakan gambar asli. Jalankan pada desktop Windows yang terbuka dan biarkan jendela aplikasi terlihat selama pengambilan gambar. Untuk memeriksa skrip, hash, dan pembatasan peran pada mesin tanpa LocalDB:
 
 ```powershell
 dotnet run --project Uji/Data/UjiData.vbproj -- --tanpa-db
