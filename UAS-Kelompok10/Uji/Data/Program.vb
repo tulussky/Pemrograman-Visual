@@ -57,9 +57,16 @@ Module Program
             Using r As New StreamReader(assembly.GetManifestResourceStream(resource))
                 Dim sql=r.ReadToEnd()
                 Dim errors As IList(Of ParseError)=Nothing
-                parser.Parse(New StringReader(sql),errors)
+                Dim skrip=DirectCast(parser.Parse(New StringReader(sql),errors),TSqlScript)
                 If errors.Count>0 Then Throw New Exception(String.Join(vbLf,errors.Select(Function(e) e.Line & " " & e.Message)))
                 Cek(True,"Sintaks T-SQL " & resource.Split("."c).Reverse().Skip(1).First())
+                If resource.EndsWith("01_Skema.sql") Then
+                    Dim tabel=skrip.Batches.SelectMany(Function(b) b.Statements).OfType(Of CreateTableStatement)()
+                    Dim tagihan=tabel.Single(Function(t) t.SchemaObjectName.BaseIdentifier.Value="Tagihan")
+                    Dim aturan=tagihan.Definition.TableConstraints.OfType(Of CheckConstraintDefinition)()
+                    Cek(aturan.Any(Function(c) c.ConstraintIdentifier?.Value="CK_Tagihan_JatuhTempo"),
+                        "CHECK jatuh tempo yang membandingkan dua kolom berada di tingkat tabel Tagihan")
+                End If
                 If resource.EndsWith("02_Contoh.sql") Then
                     Dim hashes=Regex.Matches(sql,"0x([0-9a-f]{32}),0x([0-9a-f]{64})")
                     Cek(hashes.Count=4,"Empat akun contoh")
@@ -92,6 +99,12 @@ Module Program
         Dim tag=alya.Tagihan().Rows.Cast(Of DataRow)().Single()
         Cek(CDec(tag("Sisa"))=300000D AndAlso bima.Tagihan().Rows.Count=1 AndAlso bima.Pembayaran(Today,True).Rows.Count=0,"Pemisahan data Alya dan Bima")
         Dim id=CInt(tag("TagihanID"))
+        Try
+            db.Write(Sub(u) u.Exec("UPDATE dbo.Tagihan SET JatuhTempo=DATEADD(day,-1,Periode) WHERE TagihanID=@p0",id))
+            Throw New Exception("Tanggal jatuh tempo sebelum periode semestinya ditolak")
+        Catch ex As SqlException When ex.Number=547 AndAlso ex.Message.Contains("CK_Tagihan_JatuhTempo")
+            Cek(True,"SQL Server menolak jatuh tempo sebelum periode tagihan")
+        End Try
         staf.Bayar(id,100000,"Tunai")
         Ditolak(Of InvalidOperationException)(Sub() staf.Bayar(id,300000,"Tunai"),"Pembayaran berlebih ditolak")
         staf.Bayar(id,200000,"QRIS")

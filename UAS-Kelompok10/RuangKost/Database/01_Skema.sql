@@ -47,8 +47,9 @@ CREATE TABLE dbo.Tagihan (
     TagihanID int IDENTITY PRIMARY KEY,
     SewaID int NOT NULL REFERENCES dbo.Sewa,
     Periode date NOT NULL CHECK (DAY(Periode)=1),
-    JatuhTempo date NOT NULL CHECK (JatuhTempo >= Periode),
+    JatuhTempo date NOT NULL,
     NominalTagihan decimal(14,0) NOT NULL CHECK (NominalTagihan > 0),
+    CONSTRAINT CK_Tagihan_JatuhTempo CHECK (JatuhTempo >= Periode),
     UNIQUE (SewaID, Periode)
 );
 CREATE TABLE dbo.Pembayaran (
