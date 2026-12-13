@@ -14,6 +14,8 @@
     <Import Include="System.Windows.Forms" />
     <Import Include="System.Drawing" />
     <Import Include="System.Data" />
+    <EmbeddedResource Include="Dokumen/Font/*.ttf" />
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
     <EmbeddedResource Include="Database/*.sql" />
     <EmbeddedResource Include="Assets/*.png;Assets/*.jpg" />

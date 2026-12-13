@@ -1,6 +1,5 @@
 Imports System.Data
 Imports System.Security.Cryptography
-Imports System.Text.RegularExpressions
 
 Friend Class Kost
     Private ReadOnly db As Database
@@ -54,7 +53,7 @@ Friend Class Kost
 
     Public Function Pembayaran(bulan As Date, Optional semuaPeriode As Boolean = False) As DataTable
         Dim awal As New Date(bulan.Year, bulan.Month, 1)
-        Return db.Read("SELECT b.PembayaranID,t.NamaLengkap,t.Periode,b.TanggalBayar,b.JumlahBayar,b.MetodeBayar,u.NamaLengkap AS Petugas
+        Return db.Read("SELECT b.PembayaranID,b.TagihanID,t.NamaLengkap,t.Periode,b.TanggalBayar,b.JumlahBayar,b.MetodeBayar,u.NamaLengkap AS Petugas
                         FROM dbo.Pembayaran b JOIN dbo.vTagihan t ON t.TagihanID=b.TagihanID JOIN dbo.Pengguna u ON u.PenggunaID=b.DicatatOlehID
                         WHERE (@p0=0 OR t.PenghuniID=@p0) AND (@p1=1 OR (b.TanggalBayar>=@p2 AND b.TanggalBayar<@p3))
                         ORDER BY b.TanggalBayar DESC,b.PembayaranID DESC", penghuniId, semuaPeriode, awal, awal.AddMonths(1))
@@ -80,22 +79,18 @@ Friend Class Kost
 
     Public Sub SimpanPenghuni(id As Integer, namaBaru As String, hp As String, darurat As String, username As String, sandi As String)
         Petugas()
-        If namaBaru.Trim()="" OrElse darurat.Trim()="" OrElse Not Regex.IsMatch(hp.Trim(),"^\+?[0-9]{8,15}$") Then Throw New ArgumentException("Lengkapi nama, kontak darurat, dan nomor HP 8–15 digit.")
-        If Not Regex.IsMatch(username.Trim(),"^[A-Za-z0-9._-]{3,40}$") Then Throw New ArgumentException("Username harus berisi 3–40 huruf, angka, titik, garis bawah, atau tanda hubung.")
-        If (id=0 OrElse sandi<>"") AndAlso sandi.Length<8 Then Throw New ArgumentException("Gunakan kata sandi minimal 8 karakter.")
+        If id=0 Then
+            db.TambahPenghuni(namaBaru,hp,darurat,username,sandi)
+            Return
+        End If
+        Database.ValidasiPenghuni(namaBaru,hp,darurat,username,sandi,True)
         db.Write(Sub(u)
-                     Dim resident = id
-                     If resident=0 Then
-                         resident=CInt(u.Scalar("INSERT dbo.Penghuni(NamaLengkap,NoHP,KontakDarurat) OUTPUT inserted.PenghuniID VALUES(@p0,@p1,@p2)", namaBaru.Trim(), hp.Trim(), darurat.Trim()))
+                     Database.PastikanNomorTersedia(u,hp.Trim(),id)
+                     CekBaris(u.Exec("UPDATE dbo.Penghuni SET NamaLengkap=@p0,NoHP=@p1,KontakDarurat=@p2 WHERE PenghuniID=@p3", namaBaru.Trim(), hp.Trim(), darurat.Trim(), id))
+                     CekBaris(u.Exec("UPDATE dbo.Pengguna SET Username=@p0,NamaLengkap=@p1 WHERE PenghuniID=@p2", username.Trim(), namaBaru.Trim(), id))
+                     If sandi<>"" Then
                          Dim salt=RandomNumberGenerator.GetBytes(16)
-                         u.Exec("INSERT dbo.Pengguna(Username,NamaLengkap,Peran,PenghuniID,Salt,PasswordHash) VALUES(@p0,@p1,'Penghuni',@p2,@p3,@p4)", username.Trim(), namaBaru.Trim(), resident, salt, Database.Hash(sandi,salt))
-                     Else
-                         CekBaris(u.Exec("UPDATE dbo.Penghuni SET NamaLengkap=@p0,NoHP=@p1,KontakDarurat=@p2 WHERE PenghuniID=@p3", namaBaru.Trim(), hp.Trim(), darurat.Trim(), resident))
-                         u.Exec("UPDATE dbo.Pengguna SET Username=@p0,NamaLengkap=@p1 WHERE PenghuniID=@p2", username.Trim(), namaBaru.Trim(), resident)
-                         If sandi<>"" Then
-                             Dim salt=RandomNumberGenerator.GetBytes(16)
-                             u.Exec("UPDATE dbo.Pengguna SET Salt=@p0,PasswordHash=@p1 WHERE PenghuniID=@p2",salt,Database.Hash(sandi,salt),resident)
-                         End If
+                         u.Exec("UPDATE dbo.Pengguna SET Salt=@p0,PasswordHash=@p1 WHERE PenghuniID=@p2",salt,Database.Hash(sandi,salt),id)
                      End If
                  End Sub)
     End Sub

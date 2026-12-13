@@ -8,6 +8,9 @@
   <ItemGroup>
     <Compile Include="../../RuangKost/Data/*.vb" />
     <EmbeddedResource Include="../../RuangKost/Database/*.sql" />
+    <Compile Include="../../RuangKost/Dokumen/*.vb" />
+    <EmbeddedResource Include="../../RuangKost/Dokumen/Font/*.ttf" />
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
     <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" Version="180.154.0" />
   </ItemGroup>

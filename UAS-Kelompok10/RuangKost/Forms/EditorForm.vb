@@ -34,6 +34,7 @@ Friend Class EditorForm
         Dim label=Tulisan(nama,10)
         label.Anchor=AnchorStyles.Left
         bidang.Controls.Add(label,0,n)
+        c.AccessibleName=nama
         c.Anchor=AnchorStyles.Left Or AnchorStyles.Right
         c.Margin=New Padding(0,4,0,6)
         bidang.Controls.Add(c,1,n)
@@ -65,9 +66,19 @@ Friend Class EditorForm
         Return x
     End Function
 
-    Public Sub Jalankan(owner As Form, simpan As Action)
+    Public Sub Keterangan(teks As String)
+        Dim info=Tulisan(teks,10)
+        info.ForeColor=Redup
+        info.MaximumSize=New Size(LogicalToDeviceUnits(445),0)
+        info.Margin=New Padding(0,2,0,LogicalToDeviceUnits(12))
+        bidang.RowCount+=1
+        bidang.Controls.Add(info,0,bidang.RowCount-1)
+        bidang.SetColumnSpan(info,2)
+    End Sub
+
+    Public Sub Jalankan(owner As Form, simpan As Action, Optional teksTombol As String="Simpan")
         Dim actions=Baris()
-        Dim ok=Tombol("Simpan",Sub()
+        Dim ok=Tombol(teksTombol,Sub()
                                     simpan()
                                     DialogResult=DialogResult.OK
                                 End Sub,True)

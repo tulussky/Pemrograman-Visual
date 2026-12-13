@@ -194,8 +194,8 @@ Friend Partial Class UtamaForm
         Dim cards As New DeretStatistik()
         If sesi.Peran="Penghuni" Then
             Dim kamarAktif=sesi.Riwayat().AsEnumerable().FirstOrDefault(Function(r) r.IsNull("TanggalKeluar"))
-            Dim nomor=If(kamarAktif Is Nothing,"Belum ditempati",CStr(kamarAktif("NomorKamar")))
-            Dim sejak=If(kamarAktif Is Nothing,sesi.Nama,sesi.Nama & "   ·   Sejak " & CDate(kamarAktif("TanggalMasuk")).ToString("d MMMM yyyy"))
+            Dim nomor=If(kamarAktif Is Nothing,"Belum ada kamar",CStr(kamarAktif("NomorKamar")))
+            Dim sejak=If(kamarAktif Is Nothing,"Hubungi petugas untuk penempatan kamar.",sesi.Nama & "   ·   Sejak " & CDate(kamarAktif("TanggalMasuk")).ToString("d MMMM yyyy"))
             TambahSorotan(body,New PanelHunian("Kamar saya",nomor,sejak))
             Dim total=bills.AsEnumerable().Sum(Function(r) CDec(r("Dibayar")))
             cards.Tambah("Total sudah dibayar",Rp(total))
@@ -220,7 +220,7 @@ Friend Partial Class UtamaForm
         Tambah(body,cards)
         Tambah(body,Tulisan("Tagihan belum lunas",14,True))
         If openBills.Count=0 Then
-            Tambah(body,Tulisan("Semua tagihan telah lunas.",11))
+            Tambah(body,Tulisan(If(bills.Rows.Count=0,"Belum ada tagihan.","Semua tagihan telah lunas."),11))
         Else
             Tambah(body,Tabel(openBills.CopyToDataTable()),True)
         End If

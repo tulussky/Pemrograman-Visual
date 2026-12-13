@@ -6,7 +6,7 @@ Proyek UAS Pemrograman Visual Kelompok 10 — Tulus, Yunus, Daffa, dan Brando. A
 
 1. [Unduh Ruang Kost untuk Windows x64](Aplikasi-Windows/RuangKost-Windows-x64.zip?raw=true). Ekstrak seluruh ZIP lalu buka **RuangKost.exe**. Paket sudah menyertakan .NET 10.
 2. Jika SQL Server Express LocalDB belum terpasang, ikuti petunjuk saat login untuk mengunduh dan menjalankan **SqlLocalDB.msi**, lalu buka kembali aplikasi.
-3. Masuk dengan salah satu akun di bawah. Pada percobaan masuk pertama, aplikasi menyiapkan database **RuangKostK10** pada instance **(localdb)\MSSQLLocalDB**. Data contoh dibuat sekali. Pembayaran dan data yang dibuat berikutnya tersimpan setelah aplikasi ditutup.
+3. Gunakan salah satu akun demo atau pilih **Daftar akun penghuni**. Saat pertama kali masuk atau mendaftar, aplikasi menyiapkan database **RuangKostK10** pada instance **(localdb)\MSSQLLocalDB**. Data contoh dibuat sekali. Pembayaran dan data yang dibuat berikutnya tersimpan setelah aplikasi ditutup.
 4. Jika instance LocalDB belum tersedia, jalankan `sqllocaldb info` lewat terminal Windows. Jika daftar belum memuat `MSSQLLocalDB`, jalankan `sqllocaldb create MSSQLLocalDB`. Mulai dengan `sqllocaldb start MSSQLLocalDB`, lalu buka aplikasi kembali. Gunakan akun Windows yang sama untuk semua sesi demo.
 
 | Peran | Username | Kata sandi demo | Tampilan |
@@ -16,7 +16,24 @@ Proyek UAS Pemrograman Visual Kelompok 10 — Tulus, Yunus, Daffa, dan Brando. A
 | Penghuni | alya | KostDemo10! | Kamar A-03, tagihan Rp900.000, pembayaran awal Rp600.000 |
 | Penghuni | bima | KostDemo10! | Kamar A-01 dan tagihan sendiri Rp850.000 |
 
-Akun ini khusus demonstrasi. Pada halaman **Data penghuni → Tambah penghuni**, petugas bisa membuat identitas dan akun penghuni baru dalam satu penyimpanan. Hak akses berlaku di dalam aplikasi. LocalDB memakai autentikasi Windows dan tersimpan pada komputer pengguna.
+Keempat akun di atas khusus demonstrasi. Gunakan komputer dan akun Windows yang sama untuk pendaftaran, penempatan kamar, dan pembayaran. Data disimpan di LocalDB dan tidak disinkronkan antarkomputer.
+
+### Daftar akun penghuni
+
+1. Pilih **Daftar akun penghuni** di bawah tombol **Masuk**. Isi nama lengkap, nomor HP, kontak darurat, username, dan kata sandi dua kali. Gunakan nomor HP 8–15 digit, username 3–40 karakter tanpa spasi, dan kata sandi minimal 8 karakter.
+2. Tekan **Daftar**. Aplikasi membuat profil dan akun **Penghuni** secara bersamaan. Username sudah terisi saat kembali ke halaman masuk. Masukkan kata sandi lalu pilih **Masuk**.
+3. Periksa halaman **Kost saya**. Penghuni baru belum memiliki kamar atau tagihan. Keluar dari akun penghuni, lalu masuk sebagai **petugas01** untuk melanjutkan demo.
+4. Di **Data penghuni**, pilih nama pendaftar lalu **Masuk / pindah kamar**. Pilih kamar kosong dan konfirmasi penempatan. Tagihan bulan pertama akan muncul di akun penghuni.
+
+Jika petugas sudah membuat akun lewat **Tambah penghuni**, gunakan akun itu. Username dan nomor HP yang terdaftar tidak bisa dipakai ulang. Pendaftaran mandiri hanya tersedia untuk penghuni. Hak akses berlaku di dalam aplikasi.
+
+### Ekspor dan cetak pembayaran
+
+Buka **Laporan bulanan** sebagai pemilik atau petugas, pilih bulan dan tahun, lalu tekan **Tampilkan**. Penghuni bisa membuka **Pembayaran saya** untuk transaksi sendiri dari seluruh periode.
+
+- Gunakan pencarian untuk menyaring transaksi. **Ekspor CSV** dan **Cetak laporan** mengikuti urutan dan hasil yang terlihat. Kartu ringkasan tetap menampilkan total seluruh periode.
+- Untuk bukti satu pembayaran, pilih baris transaksi lalu tekan **Cetak kuitansi**. Setiap cicilan memiliki nomor kuitansi tersendiri.
+- Pada pratinjau, pilih **Simpan PDF** atau **Cetak…**. Penyimpanan PDF dapat digunakan tanpa printer. Aplikasi memakai PDFsharp dan font Noto Sans. [Lihat lisensi](RuangKost/Dokumen/LISENSI.txt).
 
 ### Tampilan dan pintasan
 
@@ -29,7 +46,7 @@ Ekstrak pembaruan ke folder baru. Gunakan akun Windows yang sama agar data Local
 
 ## Pratinjau di Mac
 
-Lihat [PDF pratinjau](Pratinjau-Mac/Pratinjau-Ruang-Kost.pdf) atau [unduh galeri HTML](Pratinjau-Mac/Pratinjau-Ruang-Kost.html?raw=true) dan buka di Safari. Galeri menggambarkan tampilan form dengan data contoh. Pada denah, cari penghuni, pilih status kamar, lalu klik kartu untuk membuka detail. Model bangunan merupakan ilustrasi.
+Lihat [PDF pratinjau](Pratinjau-Mac/Pratinjau-Ruang-Kost.pdf) atau [unduh galeri HTML](Pratinjau-Mac/Pratinjau-Ruang-Kost.html?raw=true) dan buka di Safari. Galeri HTML memuat pratinjau pendaftaran dan contoh dokumen pembayaran. Pilih **Login → Daftar akun penghuni** untuk melihat formulir simulasi. Pendaftaran sebenarnya dilakukan di aplikasi Windows. Pada denah, cari penghuni, pilih status kamar, lalu klik kartu untuk membuka detail. Model bangunan merupakan ilustrasi.
 
 ## Alur demonstrasi
 
@@ -58,7 +75,7 @@ dotnet run --project Uji/Data/UjiData.vbproj
 dotnet run --project Uji/Tampilan/UjiTampilan.vbproj
 ```
 
-Perintah pertama menguji login, isolasi data, cicilan, perhitungan pemasukan, pindah/keluar, perlindungan riwayat, dan CRUD melalui LocalDB. Perintah kedua memeriksa ukuran tombol, kartu dan kolom tabel saat lebar jendela berubah pada ketiga peran, lalu menyimpan enam PNG di **Screenshot/<waktu>**. Jika dijalankan dari folder solution, utilitas juga membuat **Laporan-dengan-screenshot.html** di folder hasil. Buka dokumen itu di browser dan pilih Cetak → Simpan sebagai PDF untuk menyertakan gambar asli. Jalankan pada desktop Windows yang terbuka dan biarkan jendela aplikasi terlihat selama pengambilan gambar. Untuk memeriksa skrip, hash, dan pembatasan peran pada mesin tanpa LocalDB:
+Perintah pertama menguji pendaftaran, login, CSV, PDF, isolasi data, cicilan, perhitungan pemasukan, pindah/keluar, perlindungan riwayat, dan CRUD melalui LocalDB. Perintah kedua memeriksa ukuran tombol, kartu dan kolom tabel saat lebar jendela berubah pada ketiga peran, lalu menyimpan enam PNG di **Screenshot/<waktu>**. Jika dijalankan dari folder solution, utilitas juga membuat **Laporan-dengan-screenshot.html** di folder hasil. Buka dokumen itu di browser dan pilih Cetak → Simpan sebagai PDF untuk menyertakan gambar asli. Jalankan pada desktop Windows yang terbuka dan biarkan jendela aplikasi terlihat selama pengambilan gambar. Gunakan perintah berikut untuk memeriksa skrip, hash, validasi pendaftaran, dokumen, dan pembatasan peran pada mesin tanpa LocalDB.
 
 ```powershell
 dotnet run --project Uji/Data/UjiData.vbproj -- --tanpa-db

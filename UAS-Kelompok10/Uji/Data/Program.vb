@@ -10,6 +10,8 @@ Module Program
 
     Sub Main(args As String())
         CekMandiri()
+        CekPendaftaran()
+        CekDokumen()
         If Not args.Contains("--tanpa-db") Then
             Dim master As New SqlConnectionStringBuilder(Database.Lokal) With {.InitialCatalog="master"}
             Dim nama="RuangKost_Uji_" & Guid.NewGuid().ToString("N")
@@ -87,6 +89,50 @@ Module Program
         Ditolak(Of UnauthorizedAccessException)(Sub() owner.BuatTagihan(),"Pemilik hanya membaca data")
     End Sub
 
+    Private Sub CekPendaftaran()
+        For Each gagal In {"","1234567","        ",New String("x"c,129)}
+            Dim sandi=gagal
+            Ditolak(Of ArgumentException)(Sub() Database.ValidasiPenghuni("Ayu","081234567890","Ibu","ayu",sandi),"Sandi pendaftaran tidak valid ditolak")
+        Next
+        Ditolak(Of ArgumentException)(Sub() Database.ValidasiPenghuni("Ayu","abc","Ibu","ayu","KostUji10!"),"Nomor HP salah ditolak")
+        Ditolak(Of ArgumentException)(Sub() Database.ValidasiPenghuni("Ayu","081234567890","Ibu","dua kata","KostUji10!"),"Username dengan spasi ditolak")
+        Database.ValidasiPenghuni("Ayu","081234567890","Ibu","ayu","KostUji10!")
+        Ditolak(Of ArgumentException)(Sub() Database.ValidasiPenghuni(" ","081234567890","Ibu","ayu","KostUji10!"),"Nama kosong ditolak")
+        Ditolak(Of ArgumentException)(Sub() Database.ValidasiPenghuni("Ayu","081234567890"," ","ayu","KostUji10!"),"Kontak darurat kosong ditolak")
+        Dim acak=RandomNumberGenerator.GetBytes(16)
+        Dim hash=Database.Hash("Sandi-Uji-01",acak)
+        Cek(hash.Length=32 AndAlso CryptographicOperations.FixedTimeEquals(hash,Database.Hash("Sandi-Uji-01",acak)) AndAlso
+            Not CryptographicOperations.FixedTimeEquals(hash,Database.Hash("Sandi-Uji-01",RandomNumberGenerator.GetBytes(16))),"Sandi sama dengan salt berbeda menghasilkan hash berbeda")
+    End Sub
+
+    Private Sub CekDokumen()
+        Dim data As New DataTable()
+        For Each nama In {"PembayaranID","TagihanID","NamaLengkap","Periode","TanggalBayar","JumlahBayar","MetodeBayar","Petugas"}
+            data.Columns.Add(nama,GetType(Object))
+        Next
+        Dim periode=New Date(2026,12,1)
+        For i=1 To 27
+            data.Rows.Add(i,5,"Alya Putri",periode,periode.AddDays(5),600000D,"Transfer","Petugas Kost")
+        Next
+        Dim satu As New DokumenPembayaran(data.Rows(0))
+        Cek(satu.NamaFile="Kuitansi-RK-000001" AndAlso satu.Total=600000D,"Kuitansi hanya memuat satu transaksi")
+        Dim semua As New DokumenPembayaran(data.AsEnumerable(),periode,"")
+        Cek(semua.JumlahHalaman=3 AndAlso semua.Total=16200000D,"Hitungan penerimaan lintas halaman")
+        For Each dok In {satu,semua}
+            Using aliran As New MemoryStream(KanvasPdf.Buat(dok)), baca=PdfSharp.Pdf.IO.PdfReader.Open(aliran,PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
+                Cek(baca.PageCount=dok.JumlahHalaman,"PDF terbaca dengan jumlah halaman sesuai")
+            End Using
+        Next
+        data.Rows(1)("NamaLengkap")="=CONTOH, ""nama"" " & vbLf & "kedua"
+        Dim hasil As New DokumenPembayaran({data.Rows(1)},Nothing,"CONTOH")
+        Dim csv=System.Text.Encoding.UTF8.GetString(hasil.Csv())
+        Cek(csv.Contains("RK-000002") AndAlso Not csv.Contains("RK-000001") AndAlso csv.Contains(",600000,"),"CSV hanya memuat transaksi yang dipilih dan rupiah bulat")
+        Cek(csv.Contains("'=CONTOH, """"nama"""" ") AndAlso csv.Contains(vbLf & "kedua"),"CSV melindungi rumus, petik, koma dan baris baru")
+        Ditolak(Of InvalidOperationException)(Sub()
+            Dim kosong As New DokumenPembayaran(Array.Empty(Of DataRow)(),Nothing,"")
+        End Sub,"Dokumen kosong ditolak")
+    End Sub
+
     Private Sub CekDatabase(db As Database)
         db.Prepare()
         db.Prepare()
@@ -96,6 +142,15 @@ Module Program
         Dim bima=db.Login("bima","KostDemo10!")
         Cek(staf.Peran="Petugas" AndAlso pemilik.Peran="Pemilik" AndAlso alya.Peran="Penghuni" AndAlso bima.Peran="Penghuni","Login empat akun melalui basis data")
         Cek(db.Login("alya","salah") Is Nothing,"Login dengan sandi keliru ditolak")
+        db.TambahPenghuni("Ayu","081230000007","Ibu","ayu.baru","KostUji10!")
+        Dim akunBaru=db.Login("ayu.baru","KostUji10!")
+        Cek(akunBaru.Peran="Penghuni" AndAlso akunBaru.Riwayat().Rows.Count=0 AndAlso akunBaru.Pembayaran(Today,True).Rows.Count=0 AndAlso akunBaru.Tagihan().Rows.Count=0,"Akun baru tanpa akses ke sewa dan tagihan orang lain")
+        Ditolak(Of UnauthorizedAccessException)(Sub() akunBaru.BuatTagihan(),"Pendaftar tidak dapat menerbitkan tagihan")
+        Ditolak(Of InvalidOperationException)(Sub() db.TambahPenghuni("Tes","081230000008","Ibu","petugas01","KostUji10!"),"Nama petugas tidak dapat digunakan kembali")
+        Ditolak(Of InvalidOperationException)(Sub() db.TambahPenghuni("Tes","+6281230000007","Ibu","penghuni2","KostUji10!"),"Nomor yang sama dengan awalan +62 ditolak")
+        Cek(staf.Penghuni().Rows.Count=3,"Tidak ada profil tambahan setelah pendaftaran gagal")
+        Dim idBaru=CInt(staf.Penghuni().Select("Username='ayu.baru'").Single()("PenghuniID"))
+        Ditolak(Of UnauthorizedAccessException)(Sub() akunBaru.UbahPenempatan(idBaru,0,1),"Pendaftar tidak bisa menempatkan dirinya sendiri")
         Dim tag=alya.Tagihan().Rows.Cast(Of DataRow)().Single()
         Cek(CDec(tag("Sisa"))=300000D AndAlso bima.Tagihan().Rows.Count=1 AndAlso bima.Pembayaran(Today,True).Rows.Count=0,"Pemisahan data Alya dan Bima")
         Dim id=CInt(tag("TagihanID"))
@@ -136,6 +191,9 @@ Module Program
         Dim room=CInt(staf.Kamar().Select("NomorKamar='Z-01'").Single()("KamarID"))
         staf.SimpanKamar(room,"Z-01",3,"Standar",850000,True)
         Cek(CStr(staf.Kamar().Select("NomorKamar='Z-01'").Single()("Status"))="Perawatan","Status perawatan tercatat")
+        Dim idTujuan=CInt(staf.Kamar().Select("NomorKamar='B-01'").Single()("KamarID"))
+        staf.UbahPenempatan(idBaru,0,idTujuan)
+        Cek(akunBaru.Riwayat().Rows.Count=1 AndAlso akunBaru.Riwayat().Rows(0)("NomorKamar").ToString()="B-01" AndAlso akunBaru.Tagihan().Rows.Count=1,"Penempatan pendaftar oleh petugas memulai sewa dan membuat tagihan pertama")
         staf.HapusKamar(room)
         Cek(staf.Kamar().Select("NomorKamar='Z-01'").Length=0,"Kamar kosong tanpa riwayat dapat dihapus")
     End Sub

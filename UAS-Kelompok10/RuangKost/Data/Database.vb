@@ -102,6 +102,41 @@ Friend Class Database
         End Using
     End Sub
 
+    Public Shared Sub ValidasiPenghuni(nama As String, hp As String, darurat As String, username As String,
+                                      sandi As String, Optional ubah As Boolean=False)
+        If String.IsNullOrWhiteSpace(nama) OrElse nama.Trim().Length>90 Then Throw New ArgumentException("Isi nama lengkap, maksimal 90 karakter.")
+        If Not Regex.IsMatch(hp.Trim(), "^\+?[0-9]{8,15}$") Then Throw New ArgumentException("Nomor HP harus terdiri dari 8 sampai 15 digit.")
+        If String.IsNullOrWhiteSpace(darurat) OrElse darurat.Trim().Length>90 Then Throw New ArgumentException("Isi kontak darurat, maksimal 90 karakter.")
+        If Not Regex.IsMatch(username.Trim(),"^[A-Za-z0-9._-]{3,40}$") Then Throw New ArgumentException("Username harus berisi 3–40 huruf, angka, titik, garis bawah, atau tanda hubung.")
+        If ubah AndAlso sandi="" Then Return
+        If String.IsNullOrWhiteSpace(sandi) OrElse sandi.Length<8 OrElse sandi.Length>128 Then Throw New ArgumentException("Gunakan kata sandi 8–128 karakter yang tidak hanya berisi spasi.")
+    End Sub
+
+    ' Pendaftaran hanya boleh membuat identitas baru, tanpa memilih peran, kamar atau ID penghuni.
+    Public Sub TambahPenghuni(nama As String, hp As String, darurat As String, username As String, sandi As String)
+        ValidasiPenghuni(nama,hp,darurat,username,sandi)
+        Dim salt=RandomNumberGenerator.GetBytes(16)
+        Dim hashSandi=Hash(sandi,salt)
+        Dim nomor=hp.Trim()
+        Write(Sub(u)
+                  If CInt(u.Scalar("SELECT COUNT(*) FROM dbo.Pengguna WHERE Username=@p0",username.Trim()))>0 Then
+                      Throw New InvalidOperationException("Username sudah dipakai. Pilih username lain atau masuk dengan akun yang ada.")
+                  End If
+                  PastikanNomorTersedia(u,nomor,0)
+                  Dim id=CInt(u.Scalar("INSERT dbo.Penghuni(NamaLengkap,NoHP,KontakDarurat) OUTPUT inserted.PenghuniID VALUES(@p0,@p1,@p2)",nama.Trim(),nomor,darurat.Trim()))
+                  u.Exec("INSERT dbo.Pengguna(Username,NamaLengkap,Peran,PenghuniID,Salt,PasswordHash) VALUES(@p0,@p1,'Penghuni',@p2,@p3,@p4)",username.Trim(),nama.Trim(),id,salt,hashSandi)
+              End Sub)
+    End Sub
+
+    Friend Shared Sub PastikanNomorTersedia(u As DbUnit,nomor As String,id As Integer)
+        Dim nasional=nomor.TrimStart("+"c)
+        If nasional.StartsWith("62") Then nasional="0" & nasional.Substring(2)
+        Dim internasional=If(nasional.StartsWith("0"),"62" & nasional.Substring(1),nasional)
+        If CInt(u.Scalar("SELECT COUNT(*) FROM dbo.Penghuni WHERE PenghuniID<>@p0 AND NoHP IN (@p1,@p2,@p3,@p4)",id,nomor,nasional,internasional,"+" & internasional))>0 Then
+            Throw New InvalidOperationException("Nomor HP sudah terdaftar. Gunakan akun yang ada atau hubungi petugas.")
+        End If
+    End Sub
+
     Public Function Login(username As String, password As String) As Kost
         Dim data = Read("SELECT * FROM dbo.Pengguna WHERE Aktif=1 AND Username=@p0", username.Trim())
         If data.Rows.Count <> 1 Then Return Nothing

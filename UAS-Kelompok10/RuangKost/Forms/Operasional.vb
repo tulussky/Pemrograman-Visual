@@ -103,8 +103,8 @@ Friend Partial Class UtamaForm
         Dim pribadi=sesi.Peran="Penghuni"
         Dim data=sesi.Pembayaran(periodeLaporan,pribadi)
         Dim g=Tabel(data)
-        Dim tools=Baris()
         If Not pribadi Then
+            Dim tools=Baris()
             Dim label=Tulisan("Periode",10,True)
             label.Anchor=AnchorStyles.Left
             Dim bulan As New ComboBox With {.DropDownStyle=ComboBoxStyle.DropDownList,.Width=Px(126),.Anchor=AnchorStyles.Left,.AccessibleName="Bulan penerimaan"}
@@ -118,9 +118,8 @@ Friend Partial Class UtamaForm
                 periodeLaporan=New Date(CInt(tahun.Value),bulan.SelectedIndex+1,1)
                 Buka(halaman)
             End Sub))
+            Tambah(body,tools)
         End If
-        tools.Controls.Add(Pencarian(g,data,"Cari nama, petugas, atau metode","NamaLengkap","Petugas","MetodeBayar"))
-        Tambah(body,tools)
         Dim cards As New DeretStatistik()
         cards.Tambah(If(pribadi,"Total dibayarkan","Penerimaan periode ini"),Rp(data.AsEnumerable().Sum(Function(r) CDec(r("JumlahBayar")))))
         cards.Tambah("Transaksi",data.Rows.Count.ToString())
@@ -129,6 +128,32 @@ Friend Partial Class UtamaForm
             cards.Tambah("Sisa tagihan periode ini",Rp(sisa))
         End If
         Tambah(body,cards)
+        Dim actions=Baris()
+        Dim cari=Pencarian(g,data,"Cari nama, petugas, atau metode","NamaLengkap","Petugas","MetodeBayar")
+        Dim periode As Date?=If(pribadi,Nothing,New Nullable(Of Date)(periodeLaporan))
+        Dim buatLaporan As Func(Of DokumenPembayaran)=Function()
+            Dim baris=g.Rows.Cast(Of DataGridViewRow)().Where(Function(r) r.Visible).
+                Select(Function(r) DirectCast(r.DataBoundItem,DataRowView).Row)
+            Return New DokumenPembayaran(baris,periode,cari.Text)
+        End Function
+        Dim csv=Tombol("Ekspor CSV",Sub() CetakForm.Simpan(Me,buatLaporan(),False))
+        Dim laporanPdf=Tombol("Cetak laporan",Sub() Pratinjau(buatLaporan()),True)
+        Dim bukti=Tombol("Cetak kuitansi",Sub() Pratinjau(New DokumenPembayaran(Pilihan(g))))
+        Dim aktif As Action=Sub()
+            csv.Enabled=g.Rows.Count>0
+            laporanPdf.Enabled=csv.Enabled
+            bukti.Enabled=csv.Enabled
+        End Sub
+        AddHandler g.DataBindingComplete,Sub() aktif()
+        actions.Controls.AddRange({cari,csv,laporanPdf,bukti})
+        Tambah(body,actions)
         Tambah(body,g,True)
+        aktif()
+    End Sub
+
+    Private Sub Pratinjau(dok As DokumenPembayaran)
+        Using f As New CetakForm(dok)
+            f.ShowDialog(Me)
+        End Using
     End Sub
 End Class
