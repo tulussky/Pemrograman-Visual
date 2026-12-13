@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>RuangKostServer</RootNamespace>
+    <StartupObject>RuangKostServer.Program</StartupObject>
+    <OptionStrict>On</OptionStrict>
+    <AssemblyName>RuangKostServer</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../RuangKost/Data/*.vb" Exclude="../RuangKost/Data/Pusat.vb;../RuangKost/Data/Klien.vb" />
+    <EmbeddedResource Include="../RuangKost/Database/*.sql" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
+  </ItemGroup>
+</Project>

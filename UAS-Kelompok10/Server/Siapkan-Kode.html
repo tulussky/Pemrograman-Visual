@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Ruang Kost · Siapkan kode server</title>
+<style>
+body{font:16px/1.6 system-ui;color:#193a2e;margin:auto;padding:24px;max-width:700px;background:#f5f6f0}
+main{background:white;border-radius:14px;padding:clamp(15px,4vw,30px)}
+h1{font-size:27px;line-height:1.25}h2{font-size:18px;margin:25px 0 8px}
+input,textarea,button{font:inherit;padding:9px;border:1px solid #9aaea3;border-radius:6px}input,textarea{width:100%;box-sizing:border-box;margin:4px 0 10px;font-family:monospace}
+button{background:#184731;color:white;padding:9px 18px;cursor:pointer}small{color:#436153}label{display:block}p{margin:8px 0 12px}#error{color:#963416}
+</style></head>
+<body><main><small>RUANG KOST · ADMINISTRASI SERVER</small>
+<h1>Siapkan kode sambungan online</h1>
+<p>Gunakan sekali setelah mendapat nama domain dari layanan hosting. Halaman ini membuat kode acak di perangkatmu. Halaman ini tidak mengaktifkan hosting atau mengirim data.</p>
+<label for="host">Nama domain server tanpa https://</label>
+<input id="host" autocomplete="off" spellcheck="false" placeholder="ruangkost.example.org">
+<button id="generate">Buat dua kode</button><div id="error" role="alert"></div>
+<section id="result" hidden>
+<h2>1. Simpan kedua kunci secara privat</h2><p>Masukkan nilai di bawah ke variabel masing-masing di pengaturan server. Jangan simpan di GitHub. Simpan salinan di tempat aman sebelum menutup halaman ini.</p>
+<label>RK_PENGELOLA<input id="staf" readonly></label>
+<label>RK_PENGHUNI<input id="tamu" readonly></label>
+<h2>2. Setelah server aktif, bagikan sesuai peran</h2>
+<label>Hanya untuk pemilik dan petugas<textarea id="pengelola" rows="3" readonly></textarea></label>
+<label>Untuk penghuni<textarea id="penghuni" rows="3" readonly></textarea></label>
+<p>Di halaman login aplikasi Windows, klik Koneksi antar laptop. Tempel kode dan pilih Gabung. Gunakan akun aplikasi yang sesuai dengan peranmu.</p>
+</section></main>
+<script>
+const el=id=>document.getElementById(id);
+function kunci(){return Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()}
+el('generate').onclick=()=>{
+ const domain=el('host').value.trim().toLowerCase();
+ if(!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(domain)||domain.length>180){el('error').textContent='Masukkan nama domain yang benar dari penyedia hosting.';return}
+ el('error').textContent='';
+ for(const [nama,id] of [['staf','pengelola'],['tamu','penghuni']]){el(nama).value=kunci();el(id).value='RK2|'+domain+'|'+el(nama).value}
+ el('result').hidden=false;el('host').readOnly=true;el('generate').hidden=true;
+};
+document.querySelectorAll('[readonly]').forEach(c=>c.addEventListener('click',()=>c.select()));
+</script></body></html>

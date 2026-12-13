@@ -1,13 +1,18 @@
 Imports Microsoft.Data.SqlClient
 Imports Microsoft.Win32
 
-Friend Class LoginForm
+Friend Partial Class LoginForm
     Inherits Form
     Private ReadOnly db As Database
     Private ReadOnly pengguna As New TextBox With {.PlaceholderText="Username",.Width=300,.MaxLength=40}
     Private ReadOnly sandi As New TextBox With {.PlaceholderText="Kata sandi",.Width=300,.UseSystemPasswordChar=True,.MaxLength=128}
     Private ReadOnly pesan As Label = Tulisan("",10)
     Private siap As Boolean
+    Private ReadOnly status As Label=Tulisan("",10)
+    Private ReadOnly daftar As Button=Tombol("Daftar akun penghuni",AddressOf DaftarAkun)
+    Private pusatAktif As Pusat
+    Private tujuan As Undangan
+    Private aksesStaf As Boolean
 
     Public Sub New(database As Database)
         SuspendLayout()
@@ -22,16 +27,24 @@ Friend Class LoginForm
         ClientSize=New Size(812,425)
         BackColor=Color.White
         Dim brand As New Panel With {.Dock=DockStyle.Left,.Width=365,.BackColor=Hutan}
-        Dim kediaman As New PictureBox With {.Image=Aset("rumah.jpg"),.SizeMode=PictureBoxSizeMode.Zoom,.Bounds=New Rectangle(0,132,365,247)}
+        Dim kediaman As New PictureBox With {.Image=Aset("rumah.jpg"),.SizeMode=PictureBoxSizeMode.Zoom,.Bounds=New Rectangle(0,132,365,217)}
         Dim mark=Tulisan("Ruang Kost",27,True)
         mark.Location=New Point(28,49)
         mark.ForeColor=Color.White
         Dim line As New Panel With {.Size=New Size(40,4),.Location=New Point(31,34),.BackColor=Aksen}
-        brand.Controls.AddRange({mark,line,kediaman})
+        status.AutoSize=False
+        status.AutoEllipsis=True
+        status.Bounds=New Rectangle(31,98,323,31)
+        status.ForeColor=Color.White
+        Dim sambung=Tombol("Koneksi antar laptop",AddressOf PilihKoneksi)
+        sambung.Anchor=AnchorStyles.Top Or AnchorStyles.Left
+        sambung.Location=New Point(31,363)
+        sambung.MinimumSize=New Size(300,39)
+        sambung.ForeColor=Hijau
+        brand.Controls.AddRange({mark,line,status,kediaman,sambung})
         Dim entry As New FlowLayoutPanel With {.Dock=DockStyle.Fill,.FlowDirection=FlowDirection.TopDown,.WrapContents=False,.Padding=New Padding(52,32,15,12)}
         Dim masuk=Tombol("Masuk",AddressOf Buka,True)
         masuk.MinimumSize=New Size(300,40)
-        Dim daftar=Tombol("Daftar akun penghuni",AddressOf DaftarAkun)
         daftar.MinimumSize=masuk.MinimumSize
         daftar.ForeColor=Hijau
         entry.Controls.AddRange({Tulisan("Masuk ke akun",22,True),Tulisan("Username",10,True),pengguna,Tulisan("Kata sandi",10,True),sandi,masuk,daftar,pesan})
@@ -41,6 +54,13 @@ Friend Class LoginForm
         Controls.Add(entry)
         Controls.Add(brand)
         AcceptButton=masuk
+        PerbaruiKoneksi()
+        AddHandler FormClosing,Sub(sender,e)
+            If pusatAktif IsNot Nothing AndAlso e.CloseReason=CloseReason.UserClosing Then
+                e.Cancel=Not Konfirmasi("Menutup aplikasi akan memutus semua laptop dari pusat ini. Lanjutkan?")
+            End If
+        End Sub
+        AddHandler Disposed,Sub() pusatAktif?.Dispose()
         ResumeLayout(True)
     End Sub
 
@@ -95,8 +115,14 @@ Friend Class LoginForm
             f.Jalankan(Me,Sub()
                 If baru.Text<>ulang.Text Then Throw New ArgumentException("Kedua kata sandi harus sama.")
                 Database.ValidasiPenghuni(nama.Text,hp.Text,darurat.Text,akun.Text,baru.Text)
-                If Not Siapkan() Then Throw New OperationCanceledException()
-                db.TambahPenghuni(nama.Text,hp.Text,darurat.Text,akun.Text,baru.Text)
+                If tujuan Is Nothing Then
+                    If Not Siapkan() Then Throw New OperationCanceledException()
+                    db.TambahPenghuni(nama.Text,hp.Text,darurat.Text,akun.Text,baru.Text)
+                Else
+                    Using jaringan As New Klien(tujuan)
+                        jaringan.Daftar(nama.Text,hp.Text,darurat.Text,akun.Text,baru.Text)
+                    End Using
+                End If
             End Sub,"Daftar")
             If f.DialogResult<>DialogResult.OK Then Return
             pengguna.Text=akun.Text.Trim()
@@ -113,31 +139,39 @@ Friend Class LoginForm
             pesan.Text="Isi username dan kata sandi."
             Return
         End If
-        UseWaitCursor=True
-        Dim sesi As Kost
+        Dim jaringan As Klien=Nothing
         Try
-            If Not Siapkan() Then Return
-            sesi=db.Login(pengguna.Text,sandi.Text)
+            UseWaitCursor=True
+            Dim sesi As SesiKost
+            If tujuan Is Nothing Then
+                If Not Siapkan() Then Return
+                sesi=db.Login(pengguna.Text,sandi.Text)
+            Else
+                jaringan=New Klien(tujuan)
+                sesi=jaringan.Masuk(pengguna.Text,sandi.Text)
+            End If
+            UseWaitCursor=False
+            If sesi Is Nothing Then
+                pesan.Text="Username atau kata sandi tidak sesuai."
+                sandi.SelectAll()
+                sandi.Focus()
+                Return
+            End If
+            sandi.Clear()
+            pesan.Text=""
+            Using utama As New UtamaForm(sesi,If(pusatAktif Is Nothing AndAlso tujuan Is Nothing,"",status.Text))
+                Hide()
+                Try
+                    utama.ShowDialog()
+                Finally
+                    Show()
+                    pengguna.Clear()
+                    pengguna.Focus()
+                End Try
+            End Using
         Finally
             UseWaitCursor=False
+            jaringan?.Dispose()
         End Try
-        If sesi Is Nothing Then
-            pesan.Text="Username atau kata sandi tidak sesuai."
-            sandi.SelectAll()
-            sandi.Focus()
-            Return
-        End If
-        sandi.Clear()
-        pesan.Text=""
-        Using utama As New UtamaForm(sesi)
-            Hide()
-            Try
-                utama.ShowDialog()
-            Finally
-                Show()
-                pengguna.Clear()
-                pengguna.Focus()
-            End Try
-        End Using
     End Sub
 End Class

@@ -5,13 +5,14 @@ Imports System.Text.RegularExpressions
 Imports Microsoft.Data.SqlClient
 Imports Microsoft.SqlServer.TransactSql.ScriptDom
 
-Module Program
+Partial Module Program
     Private lulus As Integer
 
     Sub Main(args As String())
         CekMandiri()
         CekPendaftaran()
         CekDokumen()
+        CekJaringan()
         If Not args.Contains("--tanpa-db") Then
             Dim master As New SqlConnectionStringBuilder(Database.Lokal) With {.InitialCatalog="master"}
             Dim nama="RuangKost_Uji_" & Guid.NewGuid().ToString("N")
@@ -196,5 +197,6 @@ Module Program
         Cek(akunBaru.Riwayat().Rows.Count=1 AndAlso akunBaru.Riwayat().Rows(0)("NomorKamar").ToString()="B-01" AndAlso akunBaru.Tagihan().Rows.Count=1,"Penempatan pendaftar oleh petugas memulai sewa dan membuat tagihan pertama")
         staf.HapusKamar(room)
         Cek(staf.Kamar().Select("NomorKamar='Z-01'").Length=0,"Kamar kosong tanpa riwayat dapat dihapus")
+        CekPusatSql(db)
     End Sub
 End Module

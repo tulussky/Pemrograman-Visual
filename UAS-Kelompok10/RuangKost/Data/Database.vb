@@ -44,6 +44,13 @@ Friend Class DbUnit
 End Class
 
 Friend Class Database
+    Private perubahan As Long
+    Public ReadOnly Property Revisi As Long
+        Get
+            Return System.Threading.Interlocked.Read(perubahan)
+        End Get
+    End Property
+
     Private ReadOnly connectionString As String
     Public Const Lokal As String = "Server=(localdb)\MSSQLLocalDB;Database=RuangKostK10;Integrated Security=True;Encrypt=False;Connect Timeout=20"
 
@@ -66,6 +73,11 @@ Friend Class Database
                 master.Exec("EXEC sys.sp_releaseapplock @Resource=@p0,@LockOwner='Session'", "RuangKost.Init." & catalog)
             End Try
         End Using
+        SiapkanSkema()
+    End Sub
+
+    ' Database cloud sudah dibuat oleh penyedia. Tidak perlu akses ke master.
+    Public Sub SiapkanSkema()
         Write(Sub(u)
                   If CInt(u.Scalar("SELECT COUNT(*) FROM sys.extended_properties WHERE class=0 AND name='RuangKostV1'")) > 0 Then Return
                   If CInt(u.Scalar("SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0")) > 0 Then Throw New InvalidOperationException("Nama database sudah digunakan oleh database lain.")
@@ -98,6 +110,7 @@ Friend Class Database
                         IF @r<0 THROW 51000,'Database sedang digunakan. Silakan coba lagi.',1;")
                 action(u)
                 tx.Commit()
+                System.Threading.Interlocked.Increment(perubahan)
             End Using
         End Using
     End Sub

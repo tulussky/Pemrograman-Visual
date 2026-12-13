@@ -1,14 +1,16 @@
 Friend Partial Class UtamaForm
     Inherits Form
-    Private ReadOnly sesi As Kost
+    Private ReadOnly sesi As SesiKost
     Private ReadOnly isi As New Panel With {.Dock=DockStyle.Fill,.BackColor=Kertas,.AutoScroll=True}
     Private ReadOnly navigasi As New FlowLayoutPanel With {.Dock=DockStyle.Fill,.FlowDirection=FlowDirection.TopDown,.WrapContents=False,.AutoScroll=True}
     Private halaman As String
     Private periodeLaporan As Date=Date.Today
+    Private ReadOnly pantau As System.Windows.Forms.Timer
+    Private versi As Long
 
-    Public Sub New(akun As Kost)
+    Public Sub New(akun As SesiKost, Optional koneksi As String="")
         sesi=akun
-        Text="Ruang Kost • " & sesi.Peran
+        Text="Ruang Kost • " & sesi.Peran & If(koneksi="","","  |  " & koneksi & "  •  F5 untuk muat ulang")
         AutoScaleMode=AutoScaleMode.Dpi
         Font=Huruf(10)
         StartPosition=FormStartPosition.CenterScreen
@@ -20,6 +22,12 @@ Friend Partial Class UtamaForm
             Controls.Add(isi)
             Controls.Add(MenuSamping())
         End Sub
+        If koneksi<>"" Then
+            pantau=New System.Windows.Forms.Timer With {.Interval=5000}
+            AddHandler pantau.Tick,AddressOf CekPerubahan
+            AddHandler Disposed,Sub() pantau.Dispose()
+            pantau.Start()
+        End If
         AddHandler Shown,Sub() Aman(Sub() Buka(halaman))
         AddHandler isi.ClientSizeChanged,Sub() UkurHalaman()
     End Sub
@@ -134,6 +142,21 @@ Friend Partial Class UtamaForm
         body.MinimumSize=New Size(0,Math.Max(0,isi.ClientSize.Height-isi.Padding.Vertical))
     End Sub
 
+    ' Hanya perbarui dasbor. Jangan mengganti baris yang sedang dipilih untuk transaksi.
+    Private Async Sub CekPerubahan(sender As Object,e As EventArgs)
+        If Not Visible OrElse Not Enabled OrElse (halaman<>"Ringkasan" AndAlso halaman<>"Kost saya") Then Return
+        pantau.Stop()
+        Dim awal=halaman
+        Try
+            Dim terkini=Await Task.Run(Function() sesi.Revisi())
+            If Not IsDisposed AndAlso Visible AndAlso Enabled AndAlso awal=halaman AndAlso terkini>versi Then Buka(halaman)
+        Catch ex As Exception
+            If Not IsDisposed Then Text="Ruang Kost • Sambungan terganggu. Keluar lalu masuk lagi."
+            Return
+        End Try
+        If Not IsDisposed Then pantau.Start()
+    End Sub
+
     Private Sub Buka(judul As String)
         halaman=judul
         For Each b In navigasi.Controls.OfType(Of Button)()
@@ -156,6 +179,7 @@ Friend Partial Class UtamaForm
             Tambah(body,Kepala(judul))
             Select Case judul
                 Case "Ringkasan","Kost saya"
+                    If pantau IsNot Nothing Then versi=sesi.Revisi()
                     Ringkasan(body)
                 Case "Denah kamar"
                     Denah(body)
