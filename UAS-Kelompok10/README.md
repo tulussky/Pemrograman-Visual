@@ -18,6 +18,20 @@ Proyek UAS Pemrograman Visual Kelompok 10 — Tulus, Yunus, Daffa, dan Brando. A
 
 Keempat akun di atas khusus demonstrasi. Gunakan komputer dan akun Windows yang sama untuk pendaftaran, penempatan kamar, dan pembayaran. Data disimpan di LocalDB dan tidak disinkronkan antarkomputer.
 
+### Tipe dan tarif kamar
+
+Masuk sebagai **petugas01**, buka **Denah kamar**, lalu pilih **Tambah kamar**. Isi nomor dan lantai. Saat tipe dipilih, aplikasi mengisi tarif bulanan yang bisa disesuaikan sebelum disimpan.
+
+| Tipe | Tarif awal per bulan |
+|---|---:|
+| Standar | Rp850.000 |
+| Superior | Rp900.000 |
+| Deluxe | Rp1.100.000 |
+
+Saat **Ubah kamar** dibuka, tarif tersimpan tetap berlaku. Memilih tipe lain mengisi ulang tarif. Tarif sewa yang sudah disepakati dan tagihan yang terbit tetap sama. Tipe lama di luar daftar tetap tersedia pada kamar asalnya. Pindahkan penghuni sebelum mengaktifkan perawatan.
+
+Di **Denah kamar**, coba cari nama tipe dan pilih status **Kosong**. Klik kartu untuk melihat foto ilustrasi, lantai dan tarif kamar. Ketiga foto tersimpan di aplikasi dan tersedia tanpa internet. Kamar dengan tipe lama di luar daftar memakai ilustrasi bangunan. [Sumber foto](RuangKost/Dokumen/LISENSI.txt)
+
 ### Daftar akun penghuni
 
 1. Pilih **Daftar akun penghuni** di bawah tombol **Masuk**. Isi nama lengkap, nomor HP, kontak darurat, username, dan kata sandi dua kali. Gunakan nomor HP 8–15 digit, username 3–40 karakter tanpa spasi, dan kata sandi minimal 8 karakter.
@@ -44,10 +58,6 @@ Ekstrak pembaruan ke folder baru. Gunakan akun Windows yang sama agar data Local
 - **F5** memuat ulang halaman aktif.
 - Pada **Laporan bulanan**, pilih bulan dan tahun, lalu tekan **Tampilkan**.
 
-## Pratinjau di Mac
-
-Lihat [PDF pratinjau](Pratinjau-Mac/Pratinjau-Ruang-Kost.pdf) atau [unduh galeri HTML](Pratinjau-Mac/Pratinjau-Ruang-Kost.html?raw=true) dan buka di Safari. Galeri HTML memuat pratinjau pendaftaran dan contoh dokumen pembayaran. Pilih **Login → Daftar akun penghuni** untuk melihat formulir simulasi. Pendaftaran sebenarnya dilakukan di aplikasi Windows. Pada denah, cari penghuni, pilih status kamar, lalu klik kartu untuk membuka detail. Model bangunan merupakan ilustrasi.
-
 ## Alur demonstrasi
 
 1. Masuk sebagai **alya**. Buka **Kost saya** lalu **Tagihan saya**. Pada data awal, sisa bulan berjalan Rp300.000. Keluar dan masuk sebagai **bima** untuk menunjukkan perbedaan data.
@@ -67,6 +77,8 @@ Lihat [PDF pratinjau](Pratinjau-Mac/Pratinjau-Ruang-Kost.pdf) atau [unduh galeri
 ## Pengujian dan screenshot
 
 Untuk mengembangkan aplikasi, gunakan **Visual Studio 2026**, workload **.NET desktop development**, dan .NET SDK 10. Buka **RuangKost.slnx** lalu tekan **F5**.
+
+Untuk memeriksa pilihan tipe, tarif khusus, foto, dan status perawatan di Windows tanpa membuka database, jalankan `dotnet run --project Uji/Tampilan/UjiTampilan.vbproj -- --kamar`.
 
 Jalankan dari folder yang berisi **RuangKost.slnx**, dengan .NET SDK 10. Kedua utilitas Windows membuat database uji sementara dengan nama unik dan menghapus database uji tersebut setelah selesai.
 

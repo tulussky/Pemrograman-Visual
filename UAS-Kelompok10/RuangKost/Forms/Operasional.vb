@@ -1,12 +1,8 @@
 Friend Partial Class UtamaForm
     Private Sub EditKamar(r As DataRow)
-        Using f As New EditorForm(If(r Is Nothing,"Tambah kamar","Ubah kamar"))
-            Dim nomor=f.Isian("Nomor kamar",If(r Is Nothing,"",CStr(r("NomorKamar"))),12)
-            Dim lantai=f.Angka("Lantai",If(r Is Nothing,1D,CDec(r("Lantai"))),99)
-            Dim tipe=f.Isian("Tipe kamar",If(r Is Nothing,"",CStr(r("TipeKamar"))),50)
-            Dim tarif=f.Angka("Tarif bulanan (Rp)",If(r Is Nothing,850000D,CDec(r("TarifStandar"))),999999999)
-            Dim rawat=f.Centang("Dalam perawatan",r IsNot Nothing AndAlso CBool(r("DalamPerawatan")))
-            f.Jalankan(Me,Sub() sesi.SimpanKamar(If(r Is Nothing,0,CInt(r("KamarID"))),nomor.Text,CInt(lantai.Value),tipe.Text,tarif.Value,rawat.Checked))
+        Using f As New EditorKamar(r)
+            f.Jalankan(Me,Sub() sesi.SimpanKamar(If(r Is Nothing,0,CInt(r("KamarID"))),f.Nomor.Text,
+                                               CInt(f.Lantai.Value),CStr(f.Tipe.SelectedItem),f.Tarif.Value,f.Rawat.Checked))
             If f.DialogResult=DialogResult.OK Then Buka(halaman)
         End Using
     End Sub
@@ -56,11 +52,15 @@ Friend Partial Class UtamaForm
         If kosong.Length=0 Then Throw New InvalidOperationException("Semua kamar sedang terisi atau dirawat.")
         Dim aktif=Not r.IsNull("SewaID")
         Using f As New EditorForm(If(aktif,"Pindah kamar","Mulai sewa"))
-            Dim opsi=kosong.Select(Function(x) x("NomorKamar").ToString() & "   ·   " & Rp(CDec(x("TarifStandar"))) & "/bulan").ToArray()
+            Dim opsi=kosong.Select(Function(x) x("NomorKamar").ToString() & "  ·  " & x("TipeKamar").ToString() &
+                                              "  ·  " & Rp(CDec(x("TarifStandar"))) & "/bulan").ToArray()
             Dim kamar=f.Daftar("Kamar tujuan",opsi)
+            kamar.DropDownWidth=opsi.Max(Function(o) TextRenderer.MeasureText(o,kamar.Font).Width)+Px(32)
             f.Jalankan(Me,Sub()
                 Dim tujuan=kosong(kamar.SelectedIndex)
-                Dim catatan=If(aktif,"Tarif kamar tujuan berlaku mulai bulan berikutnya.","Tagihan bulan pertama akan diterbitkan penuh.")
+                Dim harga=Rp(CDec(tujuan("TarifStandar")))
+                Dim catatan=If(aktif,"Tarif " & harga & " per bulan berlaku mulai bulan berikutnya.",
+                                     "Tagihan bulan pertama akan diterbitkan penuh sebesar " & harga & ".")
                 If Not Konfirmasi("Tempatkan " & CStr(r("NamaLengkap")) & " di kamar " & CStr(tujuan("NomorKamar")) & " mulai hari ini? " & catatan) Then Throw New OperationCanceledException("Penempatan dibatalkan.")
                 sesi.UbahPenempatan(CInt(r("PenghuniID")),If(aktif,CInt(r("SewaID")),0),CInt(tujuan("KamarID")))
             End Sub)

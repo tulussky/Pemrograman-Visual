@@ -1,3 +1,15 @@
+Foto ilustrasi kamar
+
+Koleksi Rayal Park oleh Siham Nafie, dengan kredit foto kepada Unsplash.
+https://github.com/SihamNafie24/hotel-Rayal-Park/tree/b70ef49754f2cfd652f4738abd423264d32aea15/img
+https://unsplash.com/license
+
+Standar    classic-room-cropped.jpg
+Superior   modern-room-cropped.jpg
+Deluxe     luxury-room-cropped.jpg
+
+Foto dipakai sebagai ilustrasi tipe kamar dalam proyek pendidikan.
+
 Noto Sans
 Copyright 2010, 2012-2020 Google Inc., 2015-2020 Google LLC.
 SIL Open Font License 1.1

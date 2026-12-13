@@ -4,6 +4,19 @@ Friend Module VisualKamar
     Public ReadOnly Hutan As Color = Color.FromArgb(18,59,43)
     Public ReadOnly Mint As Color = Color.FromArgb(227,239,229)
     Public ReadOnly Garis As Color = Color.FromArgb(211,220,210)
+    Public ReadOnly JenisKamar As (Nama As String, Harga As Decimal, Foto As String)() = {
+        ("Standar",850000D,"kamar-standar.jpg"),
+        ("Superior",900000D,"kamar-superior.jpg"),
+        ("Deluxe",1100000D,"kamar-deluxe.jpg")
+    }
+
+    Public Function FotoKamar(tipe As String) As Image
+        For Each jenis In JenisKamar
+            If jenis.Nama.Equals(tipe.Trim(),StringComparison.OrdinalIgnoreCase) Then Return Aset(jenis.Foto)
+        Next
+        Return Aset("rumah.jpg")
+    End Function
+
     Private ReadOnly gambarCache As New Dictionary(Of String, Image)
 
     Public Function Aset(nama As String) As Image
@@ -134,6 +147,61 @@ Friend Class PanelHunian
             Else
                 TeksPas(g,keterangan,New RectangleF(24,If(rasio.HasValue,115,98),lebar,23),13,Color.FromArgb(231,239,227))
             End If
+        End Using
+    End Sub
+End Class
+
+Friend Class PanelDetailKamar
+    Inherits Control
+
+    Private ReadOnly nomor,tipe,lantai,status As String
+    Private ReadOnly foto As Image
+
+    Public Sub New(kamar As DataRow)
+        nomor=CStr(kamar("NomorKamar"))
+        tipe=CStr(kamar("TipeKamar"))
+        lantai="Lantai " & CStr(kamar("Lantai"))
+        status=CStr(kamar("Status"))
+        foto=FotoKamar(tipe)
+        DoubleBuffered=True
+        ResizeRedraw=True
+        Dock=DockStyle.Fill
+        Margin=New Padding(0,0,0,LogicalToDeviceUnits(8))
+        AccessibleRole=AccessibleRole.Graphic
+        AccessibleName=String.Join(", ","Kamar " & nomor,tipe,lantai,status)
+    End Sub
+
+    Protected Overrides Sub OnPaint(e As PaintEventArgs)
+        MyBase.OnPaint(e)
+        Dim g=e.Graphics
+        Dim skala=DeviceDpi/96.0F
+        Dim w=ClientSize.Width/skala,h=ClientSize.Height/skala
+        If w<100 OrElse h<80 Then Return
+        g.ScaleTransform(skala,skala)
+        g.SmoothingMode=SmoothingMode.AntiAlias
+        g.InterpolationMode=InterpolationMode.HighQualityBicubic
+        Dim batas=w*0.38F
+        Using path As New GraphicsPath()
+            path.AddRoundedRectangle(New RectangleF(0,0,w-1,h-1),New SizeF(14,14))
+            g.SetClip(path)
+            Using dasar As New SolidBrush(Hutan)
+                g.FillRectangle(dasar,0,0,w,h)
+            End Using
+            ' Ambil bagian tengah foto sesuai rasio panel, tanpa meregangkan gambar.
+            Dim rasio=Math.Min(foto.Width/(w-batas),foto.Height/h)
+            Dim lebar=(w-batas)*rasio,tinggi=h*rasio
+            Dim sumber As New RectangleF((foto.Width-lebar)/2,(foto.Height-tinggi)/2,lebar,tinggi)
+            g.DrawImage(foto,New RectangleF(batas,0,w-batas,h),sumber,GraphicsUnit.Pixel)
+            Dim warna=If(status="Perawatan",Aksen,Mint)
+            Dim panjang=If(status="Perawatan",105,78)
+            KotakBulat(g,New RectangleF(22,22,panjang,26),12,warna)
+            Using titik As New SolidBrush(Hutan)
+                g.FillEllipse(titik,33,32,6,6)
+            End Using
+            Teks(g,status,New RectangleF(44,22,panjang-24,26),12,Hutan,True)
+            TeksPas(g,nomor,New RectangleF(18,58,batas-36,60),44,Color.White,True)
+            TeksPas(g,tipe,New RectangleF(21,119,batas-38,32),21,Color.White,True)
+            Teks(g,lantai,New RectangleF(22,152,batas-40,25),15,Mint)
         End Using
     End Sub
 End Class

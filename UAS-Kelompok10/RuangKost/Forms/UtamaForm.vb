@@ -182,10 +182,10 @@ Friend Partial Class UtamaForm
         Return jumlah.ToString("C0")
     End Function
 
-    Private Shared Sub TambahSorotan(body As TableLayoutPanel, sorotan As PanelHunian)
+    Private Shared Sub TambahSorotan(body As TableLayoutPanel, sorotan As Control, Optional tinggi As Integer=167)
         Tambah(body,sorotan)
         body.RowStyles(body.RowCount-1).SizeType=SizeType.Absolute
-        body.RowStyles(body.RowCount-1).Height=body.LogicalToDeviceUnits(167)
+        body.RowStyles(body.RowCount-1).Height=body.LogicalToDeviceUnits(tinggi)
     End Sub
 
     Private Sub Ringkasan(body As TableLayoutPanel)
@@ -236,7 +236,7 @@ Friend Partial Class UtamaForm
         TambahSorotan(body,New PanelHunian("Tingkat hunian",proporsi.ToString("0%"),
                       terisi & " terisi     ·     " & kosong & " kosong     ·     " & dirawat & " perawatan",proporsi,{terisi,kosong,dirawat}))
         Dim tools=Baris()
-        Dim cari=KotakCari("Cari nomor kamar atau penghuni")
+        Dim cari=KotakCari("Cari nomor, tipe, atau penghuni")
         Dim filter As New ComboBox With {.DropDownStyle=ComboBoxStyle.DropDownList,.Width=Px(146),.AccessibleName="Filter status kamar",.Anchor=AnchorStyles.Left,.Margin=New Padding(0,4,Px(10),4)}
         filter.Items.AddRange({"Semua status","Terisi","Kosong","Perawatan"})
         filter.SelectedIndex=0
@@ -260,7 +260,7 @@ Friend Partial Class UtamaForm
                 End While
                 Dim hasil=rooms.AsEnumerable().Where(Function(r)
                     Dim cocok=CStr(filter.SelectedItem)="Semua status" OrElse CStr(r("Status"))=CStr(filter.SelectedItem)
-                    Dim kata=r("NomorKamar").ToString() & " " & r("NamaLengkap").ToString()
+                    Dim kata=r("NomorKamar").ToString() & " " & r("TipeKamar").ToString() & " " & r("NamaLengkap").ToString()
                     Return cocok AndAlso kata.Contains(cari.Text.Trim(),StringComparison.CurrentCultureIgnoreCase)
                 End Function)
                 Dim ruang=Math.Max(Px(200),daftar.Width-Px(20))
@@ -314,16 +314,17 @@ Friend Partial Class UtamaForm
     End Sub
 
     Private Sub DetailKamar(r As DataRow)
-        Using f As New Form With {.Text="Detail kamar",.StartPosition=FormStartPosition.CenterParent,.AutoScaleMode=AutoScaleMode.Dpi,.ClientSize=New Size(Px(560),Px(392)),.AutoScroll=True,
+        Dim area=Screen.FromControl(Me).WorkingArea
+        Dim ukuran As New Size(Math.Min(Px(600),area.Width-Px(24)),Math.Min(Px(If(r.IsNull("PenghuniID"),407,444)),area.Height-Px(52)))
+        Using f As New Form With {.Text="Detail kamar",.StartPosition=FormStartPosition.CenterParent,.AutoScaleMode=AutoScaleMode.Dpi,.ClientSize=ukuran,.AutoScroll=True,
                                   .FormBorderStyle=FormBorderStyle.FixedDialog,.MinimizeBox=False,.MaximizeBox=False,.BackColor=Kertas,.Padding=New Padding(Px(18)),.Font=Font}
             Dim t=Kolom()
             t.Dock=DockStyle.Top
             t.AutoSize=True
             f.Controls.Add(t)
-            Dim info=r("Status").ToString() & "    ·    " & r("TipeKamar").ToString() & "    ·    Lantai " & r("Lantai").ToString()
-            TambahSorotan(t,New PanelHunian("Detail kamar",CStr(r("NomorKamar")),info))
+            TambahSorotan(t,New PanelDetailKamar(r),226)
             Dim cards As New DeretStatistik()
-            cards.Tambah("Tarif standar / bulan",Rp(CDec(r("TarifStandar"))))
+            cards.Tambah("Tarif kamar per bulan",Rp(CDec(r("TarifStandar"))))
             If Not r.IsNull("PenghuniID") Then
                 Dim sisa=sesi.Tagihan().AsEnumerable().Where(Function(x) CInt(x("PenghuniID"))=CInt(r("PenghuniID"))).Sum(Function(x) CDec(x("Sisa")))
                 cards.Tambah("Sisa tagihan penghuni",Rp(sisa))

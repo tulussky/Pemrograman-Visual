@@ -8,10 +8,12 @@ Imports RuangKost
 
 Module Program
     <STAThread>
-    Sub Main()
+    Sub Main(args As String())
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2)
         Application.EnableVisualStyles()
         CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo("id-ID")
+        UjiKamar.Periksa()
+        If args.Contains("--kamar") Then Return
         Dim folder=Path.Combine(Directory.GetCurrentDirectory(),"Screenshot",DateTime.Now.ToString("yyyyMMdd-HHmmss"))
         Directory.CreateDirectory(folder)
         Dim namaDb="RuangKost_Foto_" & Guid.NewGuid().ToString("N")
