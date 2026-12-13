@@ -6,8 +6,6 @@
     <OptionStrict>On</OptionStrict>
   </PropertyGroup>
   <ItemGroup>
-    <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <Compile Include="../../Server/WebRuang.vb;../../Server/ProfilVps.vb" />
     <Compile Include="../../RuangKost/Data/*.vb" />
     <EmbeddedResource Include="../../RuangKost/Database/*.sql" />
     <Compile Include="../../RuangKost/Dokumen/*.vb" />

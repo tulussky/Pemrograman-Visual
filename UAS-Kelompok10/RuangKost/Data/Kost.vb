@@ -2,15 +2,17 @@ Imports System.Data
 Imports System.Security.Cryptography
 
 Friend Class Kost
-    Inherits SesiKost
     Private ReadOnly db As Database
+    Public ReadOnly Property Nama As String
+    Public ReadOnly Property Peran As String
     Private ReadOnly userId As Integer
     Private ReadOnly penghuniId As Integer
 
     Friend Sub New(database As Database, id As Integer, namaAkun As String, peranAkun As String, idPenghuni As Integer)
-        MyBase.New(namaAkun,peranAkun)
         db = database
         userId = id
+        Nama = namaAkun
+        Peran = peranAkun
         penghuniId = idPenghuni
         If Peran = "Penghuni" AndAlso penghuniId <= 0 Then Throw New UnauthorizedAccessException()
     End Sub
@@ -23,37 +25,33 @@ Friend Class Kost
         If Peran <> "Petugas" Then Throw New UnauthorizedAccessException("Hanya petugas yang dapat mengubah data.")
     End Sub
 
-    Public Overrides Function Revisi() As Long
-        Return db.Revisi
-    End Function
-
-    Public Overrides Function Kamar() As DataTable
+    Public Function Kamar() As DataTable
         Staf()
         Return db.Read("SELECT * FROM dbo.vKamar ORDER BY Lantai,NomorKamar")
     End Function
 
-    Public Overrides Function Penghuni() As DataTable
+    Public Function Penghuni() As DataTable
         Staf()
         Return db.Read("SELECT p.*,u.Username,k.NomorKamar,k.SewaID FROM dbo.Penghuni p
                         LEFT JOIN dbo.Pengguna u ON u.PenghuniID=p.PenghuniID
                         LEFT JOIN dbo.vKamar k ON k.PenghuniID=p.PenghuniID ORDER BY p.NamaLengkap")
     End Function
 
-    Public Overrides Function Riwayat() As DataTable
+    Public Function Riwayat() As DataTable
         Return db.Read("SELECT p.NamaLengkap,k.NomorKamar,pk.TanggalMasuk,pk.TanggalKeluar FROM dbo.PenempatanKamar pk
                         JOIN dbo.Kamar k ON k.KamarID=pk.KamarID JOIN dbo.Sewa s ON s.SewaID=pk.SewaID
                         JOIN dbo.Penghuni p ON p.PenghuniID=s.PenghuniID WHERE (@p0=0 OR s.PenghuniID=@p0)
                         ORDER BY pk.TanggalMasuk DESC,pk.PenempatanID DESC", penghuniId)
     End Function
 
-    Public Overrides Function Tagihan() As DataTable
+    Public Function Tagihan() As DataTable
         Return db.Read("SELECT TagihanID,PenghuniID,NamaLengkap,Periode,JatuhTempo,NominalTagihan,Dibayar,Sisa,
               CASE WHEN Sisa=0 THEN 'Lunas' WHEN JatuhTempo<CONVERT(date,GETDATE()) THEN 'Menunggak'
                    WHEN Dibayar>0 THEN 'Sebagian' ELSE 'Belum dibayar' END AS Status
               FROM dbo.vTagihan WHERE (@p0=0 OR PenghuniID=@p0) ORDER BY Periode DESC,NamaLengkap", penghuniId)
     End Function
 
-    Public Overrides Function Pembayaran(bulan As Date, Optional semuaPeriode As Boolean = False) As DataTable
+    Public Function Pembayaran(bulan As Date, Optional semuaPeriode As Boolean = False) As DataTable
         Dim awal As New Date(bulan.Year, bulan.Month, 1)
         Return db.Read("SELECT b.PembayaranID,b.TagihanID,t.NamaLengkap,t.Periode,b.TanggalBayar,b.JumlahBayar,b.MetodeBayar,u.NamaLengkap AS Petugas
                         FROM dbo.Pembayaran b JOIN dbo.vTagihan t ON t.TagihanID=b.TagihanID JOIN dbo.Pengguna u ON u.PenggunaID=b.DicatatOlehID
@@ -61,7 +59,7 @@ Friend Class Kost
                         ORDER BY b.TanggalBayar DESC,b.PembayaranID DESC", penghuniId, semuaPeriode, awal, awal.AddMonths(1))
     End Function
 
-    Public Overrides Sub SimpanKamar(id As Integer, nomor As String, lantai As Integer, tipe As String, tarif As Decimal, perawatan As Boolean)
+    Public Sub SimpanKamar(id As Integer, nomor As String, lantai As Integer, tipe As String, tarif As Decimal, perawatan As Boolean)
         Petugas()
         If nomor.Trim()="" OrElse tipe.Trim()="" OrElse tarif<=0 Then Throw New ArgumentException("Lengkapi nomor, tipe, dan tarif kamar.")
         db.Write(Sub(u)
@@ -74,12 +72,12 @@ Friend Class Kost
                  End Sub)
     End Sub
 
-    Public Overrides Sub HapusKamar(id As Integer)
+    Public Sub HapusKamar(id As Integer)
         Petugas()
         db.Write(Sub(u) CekBaris(u.Exec("DELETE dbo.Kamar WHERE KamarID=@p0", id)))
     End Sub
 
-    Public Overrides Sub SimpanPenghuni(id As Integer, namaBaru As String, hp As String, darurat As String, username As String, sandi As String)
+    Public Sub SimpanPenghuni(id As Integer, namaBaru As String, hp As String, darurat As String, username As String, sandi As String)
         Petugas()
         If id=0 Then
             db.TambahPenghuni(namaBaru,hp,darurat,username,sandi)
@@ -97,7 +95,7 @@ Friend Class Kost
                  End Sub)
     End Sub
 
-    Public Overrides Sub HapusPenghuni(id As Integer)
+    Public Sub HapusPenghuni(id As Integer)
         Petugas()
         db.Write(Sub(u)
                      u.Exec("DELETE dbo.Pengguna WHERE PenghuniID=@p0",id)
@@ -113,13 +111,13 @@ Friend Class Kost
         u.Exec("DECLARE @hari date=GETDATE(); EXEC dbo.TerbitkanTagihan @hari")
     End Sub
 
-    Public Overrides Sub BuatTagihan()
+    Public Sub BuatTagihan()
         Petugas()
         db.Write(AddressOf Terbitkan)
     End Sub
 
     ' idSewa=0 berarti masuk pertama. kamarTujuan=0 berarti keluar.
-    Public Overrides Sub UbahPenempatan(resident As Integer, idSewa As Integer, kamarTujuan As Integer)
+    Public Sub UbahPenempatan(resident As Integer, idSewa As Integer, kamarTujuan As Integer)
         Petugas()
         db.Write(Sub(u)
                      Dim lease = idSewa
@@ -148,7 +146,7 @@ Friend Class Kost
                  End Sub)
     End Sub
 
-    Public Overrides Sub Bayar(idTagihan As Integer, jumlah As Decimal, metode As String)
+    Public Sub Bayar(idTagihan As Integer, jumlah As Decimal, metode As String)
         Petugas()
         If jumlah<=0 OrElse jumlah<>Decimal.Truncate(jumlah) Then Throw New ArgumentException("Masukkan nominal rupiah bulat yang lebih besar dari nol.")
         If Not {"Tunai","Transfer","QRIS"}.Contains(metode) Then Throw New ArgumentException("Pilih metode pembayaran.")
