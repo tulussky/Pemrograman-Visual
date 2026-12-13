@@ -97,8 +97,8 @@ Friend Module Tampilan
             If e.RowIndex<0 OrElse e.ColumnIndex<0 OrElse g.Columns(e.ColumnIndex).Name<>"Status" OrElse e.Value Is Nothing Then Return
             Dim warna=Redup
             Select Case e.Value.ToString()
-                Case "Menunggak" : warna=Color.FromArgb(151,64,38)
-                Case "Lunas" : warna=Hijau
+                Case "Menunggak","Perlu konfirmasi" : warna=Color.FromArgb(151,64,38)
+                Case "Lunas","Aktif","Terjadwal" : warna=Hijau
             End Select
             e.CellStyle.ForeColor=warna
             e.CellStyle.SelectionForeColor=warna

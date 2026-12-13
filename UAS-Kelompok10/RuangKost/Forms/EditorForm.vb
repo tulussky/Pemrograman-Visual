@@ -28,10 +28,10 @@ Friend Class EditorForm
         ResumeLayout(True)
     End Sub
 
-    Private Sub Field(nama As String,c As Control)
+    Private Sub Field(nama As String,c As Control,Optional judul As Control=Nothing)
         Dim n=bidang.RowCount
         bidang.RowCount+=1
-        Dim label=Tulisan(nama,10)
+        Dim label As Control=If(judul,Tulisan(nama,10))
         label.Anchor=AnchorStyles.Left
         bidang.Controls.Add(label,0,n)
         c.AccessibleName=nama
@@ -78,6 +78,21 @@ Friend Class EditorForm
         End If
         Field(nama,x)
         Return x
+    End Function
+
+    Public Function RencanaKeluar(masuk As DateTimePicker, awal As Date?) As DateTimePicker
+        Dim pakai As New CheckBox With {.Text="Rencana keluar",.AutoSize=True,.Checked=awal.HasValue,.Margin=Padding.Empty}
+        Dim kalender As New DateTimePicker With {.Format=DateTimePickerFormat.Custom,.Value=If(awal,Date.Today).Date}
+        Dim tampilkan As Action=Sub()
+            kalender.Enabled=pakai.Checked
+            kalender.CustomFormat=If(pakai.Checked,"dd MMMM yyyy","'Belum dijadwalkan'")
+        End Sub
+        AddHandler pakai.CheckedChanged,Sub() tampilkan()
+        AddHandler masuk.ValueChanged,Sub() kalender.MinDate=masuk.Value.Date
+        kalender.MinDate=If(kalender.Value<masuk.Value,kalender.Value.Date,masuk.Value.Date)
+        tampilkan()
+        Field(pakai.Text,kalender,pakai)
+        Return kalender
     End Function
 
     Public Sub Keterangan(teks As String)

@@ -44,7 +44,13 @@ Module Program
         Kost.PeriksaTanggal(hari,hari)
         Kost.PeriksaKoreksi(awal,hari)
         Cek(True,"Tanggal masuk dan keluar boleh sama")
-        Ditolak(Of ArgumentException)(Sub() staf.UbahPenempatan(1,0,1,hari.AddDays(1)),"Tanggal masa depan ditolak sebelum koneksi database")
+        Kost.PeriksaRencana(hari,hari.AddYears(2))
+        Cek(True,"Rencana keluar boleh melewati tahun berjalan")
+        Ditolak(Of ArgumentException)(Sub() staf.KoreksiTanggal(1,hari,Nothing,hari.AddDays(-1)),"Rencana keluar sebelum masuk ditolak")
+        Ditolak(Of ArgumentException)(Sub() staf.KoreksiTanggal(1,hari,hari,hari.AddMonths(1)),"Jadwal tidak bisa menggantikan tanggal keluar aktual")
+        Ditolak(Of ArgumentException)(Sub() staf.UbahPenempatan(1,1,0,hari.AddDays(1)),"Konfirmasi keluar aktual tidak bisa dilakukan untuk tanggal mendatang")
+        Ditolak(Of UnauthorizedAccessException)(Sub() pemilik.KoreksiTanggal(1,hari,Nothing,hari.AddMonths(1)),"Pemilik hanya melihat rencana keluar")
+        Ditolak(Of ArgumentException)(Sub() staf.UbahPenempatan(1,0,1,hari.AddDays(1)),"Tanggal masuk mendatang ditolak")
         Ditolak(Of ArgumentException)(Sub() Kost.PeriksaTanggal(hari.AddDays(-1),hari),"Keluar sebelum masuk ditolak")
         Ditolak(Of ArgumentException)(Sub() staf.KoreksiTanggal(1,hari,hari.AddDays(-1)),"Koreksi urutan tanggal tidak valid ditolak")
         Ditolak(Of ArgumentException)(Sub() Kost.PeriksaKoreksi(awal,awal.AddDays(-1)),"Perubahan periode tagihan ditolak")
@@ -83,6 +89,8 @@ Module Program
                 Cek(True,"Sintaks T-SQL " & resource.Split("."c).Reverse().Skip(1).First())
                 If resource.EndsWith("01_Skema.sql") Then
                     Dim tabel=skrip.Batches.SelectMany(Function(b) b.Statements).OfType(Of CreateTableStatement)()
+                    Dim sewa=tabel.Single(Function(t) t.SchemaObjectName.BaseIdentifier.Value="Sewa")
+                    Cek(sewa.Definition.ColumnDefinitions.Any(Function(c) c.ColumnIdentifier.Value="RencanaKeluar"),"Jadwal terpisah dari tanggal selesai sewa")
                     Dim tagihan=tabel.Single(Function(t) t.SchemaObjectName.BaseIdentifier.Value="Tagihan")
                     Dim aturan=tagihan.Definition.TableConstraints.OfType(Of CheckConstraintDefinition)()
                     Cek(aturan.Any(Function(c) c.ConstraintIdentifier?.Value="CK_Tagihan_JatuhTempo"),
@@ -267,10 +275,24 @@ Module Program
         Ditolak(Of ArgumentException)(Sub() staf.UbahPenempatan(id,sewa,0,bulan),"Keluar sebelum penempatan ditolak")
         Ditolak(Of InvalidOperationException)(Sub() staf.UbahPenempatan(id,sewa,0,bulan.AddDays(4)),"Keluar tidak menghapus tagihan yang terbit")
         Dim catatan=CInt(orang.Riwayat().Rows(0)("PenempatanID"))
-        staf.KoreksiTanggal(catatan,bulan.AddDays(2),Nothing)
+        Dim jadwal=Today.AddMonths(3)
+        staf.KoreksiTanggal(catatan,bulan.AddDays(2),Nothing,jadwal)
+        db.Prepare()
+        Dim pemilik=db.Login("pemilik01","KostDemo10!")
+        Dim terjadwal=pemilik.Riwayat().Select("PenempatanID=" & catatan).Single()
+        Cek(CDate(terjadwal("RencanaKeluar"))=jadwal AndAlso terjadwal.IsNull("TanggalKeluar") AndAlso
+            terjadwal("Status").ToString()="Terjadwal" AndAlso orang.Tagihan().Rows.Count=3,"Jadwal terlihat pemilik tanpa menutup sewa atau menagih bulan depan")
+        staf.KoreksiTanggal(catatan,bulan.AddDays(2),Nothing,Nothing)
+        Cek(orang.Riwayat().Rows(0).IsNull("RencanaKeluar"),"Jadwal bisa dibatalkan")
+        staf.KoreksiTanggal(catatan,bulan.AddDays(2),Nothing,Today.AddDays(-1))
+        Cek(orang.Riwayat().Rows(0)("Status").ToString()="Perlu konfirmasi" AndAlso
+            pemilik.Kamar().Select("NomorKamar='U-01'").Single()("Status").ToString()="Terisi" AndAlso
+            CDate(pemilik.Penghuni().Select("Username='kalender'").Single()("RencanaKeluar"))=Today.AddDays(-1),
+            "Kamar tetap terisi saat jadwal terlewat")
         Cek(CDate(orang.Tagihan().Rows(2)("JatuhTempo"))=bulan.AddDays(11),"Jatuh tempo pertama mengikuti koreksi tanggal masuk")
-        staf.UbahPenempatan(id,sewa,0,Today)
-        Cek(CDate(orang.Riwayat().Rows(0)("TanggalKeluar"))=Today,"Tanggal keluar tersimpan")
+        staf.UbahPenempatan(id,sewa,0,Today,catatan)
+        Cek(CDate(orang.Riwayat().Rows(0)("TanggalKeluar"))=Today AndAlso
+            pemilik.Kamar().Select("NomorKamar='U-01'").Single()("Status").ToString()="Kosong","Konfirmasi petugas menyimpan tanggal aktual dan mengosongkan kamar")
 
         ' Simulasikan sewa lama yang belum ditagih untuk menguji perpindahan dan keluar lintas bulan.
         Dim lama=bulan.AddMonths(-4)
@@ -297,8 +319,12 @@ Module Program
         ' Perpindahan dua kamar dalam periode yang masih terbuka.
         staf.UbahPenempatan(id,0,tujuan,Today)
         Dim terakhir=CInt(staf.Kamar().Select("NomorKamar='U-02'").Single()("SewaID"))
+        Dim sebelumnya=CInt(orang.Riwayat().Rows(0)("PenempatanID"))
+        staf.KoreksiTanggal(sebelumnya,Today,Nothing,jadwal)
         staf.UbahPenempatan(id,terakhir,asal,Today)
         Dim riwayat=orang.Riwayat()
+        Ditolak(Of InvalidOperationException)(Sub() staf.UbahPenempatan(id,terakhir,0,Today,sebelumnya),"Konfirmasi di baris lama tidak menutup kamar baru")
+        Cek(CDate(riwayat.Rows(0)("RencanaKeluar"))=jadwal AndAlso riwayat.Rows(1).IsNull("RencanaKeluar"),"Jadwal mengikuti sewa saat penghuni pindah kamar")
         Cek(CDate(riwayat.Rows(0)("TanggalMasuk"))=Today AndAlso CDate(riwayat.Rows(1)("TanggalKeluar"))=Today,"Tanggal pindah sama pada kedua kamar")
     End Sub
 End Module

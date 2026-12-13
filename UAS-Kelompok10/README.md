@@ -25,13 +25,15 @@ Ketujuh akun di atas khusus demonstrasi. Nomor HP serta kontak darurat adalah da
 
 ### Tanggal masuk, pindah, dan keluar
 
-Masuk sebagai **petugas01**. Di **Data penghuni**, klik baris nama penghuni.
+Masuk sebagai **petugas01** untuk mengatur tanggal sewa. Pemilik bisa melihat jadwal dan status. Penghuni bisa melihat riwayatnya sendiri.
 
-- Untuk memulai sewa atau pindah, pilih **Masuk / pindah kamar**, pilih kamar tujuan dan tanggal, lalu tekan **Simpan**.
-- Untuk mencatat kepindahan keluar dari kost, pilih **Akhiri sewa**, pilih tanggal keluar dan konfirmasi. Setelah disimpan, kamar kembali kosong.
-- Untuk memperbaiki tanggal tersimpan, buka **Riwayat kamar**, pilih catatan, lalu tekan **Ubah tanggal**. Tanggal keluar dapat dikoreksi setelah penempatan berakhir. Koreksi tanggal pindah memperbarui tanggal keluar di kamar asal dan tanggal masuk di kamar tujuan.
+- Untuk memulai sewa atau pindah, buka **Data penghuni**, klik nama penghuni, lalu pilih **Masuk / pindah kamar**. Pilih kamar tujuan dan tanggal, lalu tekan **Simpan**.
+- Untuk menjadwalkan akhir sewa, buka **Riwayat kamar**, pilih penempatan yang masih aktif, lalu **Ubah tanggal**. Centang **Rencana keluar**, pilih tanggal dan simpan. Boleh memilih bulan atau tahun mendatang. Ubah tanggal dengan cara yang sama atau hilangkan centang untuk membatalkan jadwal.
+- **Ringkasan** menampilkan jadwal terdekat atau jumlah sewa yang perlu dikonfirmasi. Tanggal rencana juga terlihat di **Riwayat kamar**, **Data penghuni**, dan detail kamar. Mulai hari yang dijadwalkan, status di riwayat menjadi **Perlu konfirmasi**. Tekan **F5** untuk memuat ulang. Kamar tetap terisi dan sewa tetap aktif sampai petugas mengonfirmasi.
+- Saat penghuni benar-benar keluar, pilih baris aktif di **Riwayat kamar → Konfirmasi keluar** atau gunakan **Data penghuni → Akhiri sewa**. Pilih tanggal keluar aktual lalu konfirmasi. Setelah disimpan, kamar kembali kosong.
+- Untuk memperbaiki tanggal tersimpan, buka **Riwayat kamar**, pilih catatan, lalu tekan **Ubah tanggal**. Koreksi tanggal pindah memperbarui tanggal keluar di kamar asal dan tanggal masuk di kamar tujuan.
 
-Tanggal baru otomatis diisi hari ini. Petugas dapat memilih tanggal sebelumnya selama tidak bertabrakan dengan penempatan lain atau mendahului bulan tagihan yang sudah terbit untuk sewa tersebut. Tanggal pindah atau keluar boleh sama dengan tanggal masuk. Koreksi catatan tersimpan dibatasi pada bulan dan tahun masing-masing tanggal awal agar periode tagihan tidak berubah. Tanggal mulai sewa tidak boleh melewati pembayaran pertama. Jika tanggal mulai sewa berubah, jatuh tempo pertama ikut disesuaikan.
+Tanggal aktual untuk masuk, pindah, dan keluar dibatasi sampai hari ini. Petugas dapat memilih tanggal sebelumnya selama tidak bertabrakan dengan penempatan lain atau mendahului bulan tagihan yang sudah terbit untuk sewa tersebut. Tanggal pindah atau keluar boleh sama dengan tanggal masuk. Koreksi tanggal aktual dibatasi pada bulan dan tahun masing-masing tanggal awal agar periode tagihan tidak berubah. Tanggal mulai sewa tidak boleh melewati pembayaran pertama. Jika tanggal mulai sewa berubah, jatuh tempo pertama ikut disesuaikan. Rencana keluar mengikuti sewa saat penghuni pindah kamar dan tidak mengubah tagihan.
 
 ### Tipe dan tarif kamar
 

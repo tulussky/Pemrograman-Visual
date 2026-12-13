@@ -67,7 +67,11 @@ Friend Class Database
             End Try
         End Using
         Write(Sub(u)
-                  If CInt(u.Scalar("SELECT COUNT(*) FROM sys.extended_properties WHERE class=0 AND name='RuangKostV1'")) > 0 Then Return
+                  If CInt(u.Scalar("SELECT COUNT(*) FROM sys.extended_properties WHERE class=0 AND name='RuangKostV1'")) > 0 Then
+                      ' Instalasi lama dan demo tetap memakai data yang sudah ada.
+                      u.Exec("IF COL_LENGTH('dbo.Sewa','RencanaKeluar') IS NULL ALTER TABLE dbo.Sewa ADD RencanaKeluar date NULL")
+                      Return
+                  End If
                   If CInt(u.Scalar("SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0")) > 0 Then Throw New InvalidOperationException("Nama database sudah digunakan oleh database lain.")
                   Dim assembly = GetType(Database).Assembly
                   For Each script In {"01_Skema.sql", "02_Contoh.sql"}

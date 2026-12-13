@@ -29,6 +29,7 @@ CREATE TABLE dbo.Sewa (
     PenghuniID int NOT NULL REFERENCES dbo.Penghuni,
     TanggalMulai date NOT NULL,
     TanggalSelesai date NULL,
+    RencanaKeluar date NULL,
     TarifBulananDisepakati decimal(14,0) NOT NULL CHECK (TarifBulananDisepakati > 0),
     CHECK (TanggalSelesai >= TanggalMulai)
 );

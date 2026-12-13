@@ -16,13 +16,21 @@ Friend Partial Class Kost
         End If
     End Sub
 
-    ' Batas dua penempatan dalam satu sewa adalah satu peristiwa pindah kamar.
-    Public Sub KoreksiTanggal(id As Integer, tanggalMasuk As Date, tanggalKeluar As Date?)
+    Friend Shared Sub PeriksaRencana(masuk As Date, rencana As Date?)
+        If rencana.HasValue AndAlso rencana.Value.Date<masuk.Date Then
+            Throw New ArgumentException("Rencana keluar tidak boleh sebelum tanggal masuk.")
+        End If
+    End Sub
+
+    ' Rencana mengikuti sewa saat pindah kamar. Hanya konfirmasi keluar yang menutup sewa.
+    Public Sub KoreksiTanggal(id As Integer, tanggalMasuk As Date, tanggalKeluar As Date?, Optional rencanaKeluar As Date?=Nothing)
         Petugas()
         Dim masuk=tanggalMasuk.Date
         Dim keluar=tanggalKeluar?.Date
         PeriksaTanggal(masuk)
         If keluar.HasValue Then PeriksaTanggal(keluar.Value,masuk)
+        If keluar.HasValue AndAlso rencanaKeluar.HasValue Then Throw New ArgumentException("Penempatan yang sudah selesai tidak dapat dijadwalkan.")
+        PeriksaRencana(masuk,rencanaKeluar)
         db.Write(Sub(u)
             Dim urutan=u.Rows("SELECT PenempatanID,SewaID,TanggalMasuk,TanggalKeluar
                 FROM dbo.PenempatanKamar WHERE SewaID=(SELECT SewaID FROM dbo.PenempatanKamar WHERE PenempatanID=@p0)
@@ -50,7 +58,10 @@ Friend Partial Class Kost
                     CekBaris(u.Exec("UPDATE dbo.PenempatanKamar SET TanggalKeluar=@p1 WHERE PenempatanID=@p0",lalu("PenempatanID"),masuk))
                 End If
             End If
-            If keluar.HasValue Then
+            If Not keluar.HasValue Then
+                CekBaris(u.Exec("UPDATE dbo.Sewa SET RencanaKeluar=@p1 WHERE SewaID=@p0 AND TanggalSelesai IS NULL",sewa,rencanaKeluar?.Date))
+                If masuk=awal Then Return
+            Else
                 Dim akhir=CDate(baris("TanggalKeluar"))
                 PeriksaKoreksi(akhir,keluar.Value)
                 If i=urutan.Rows.Count-1 Then

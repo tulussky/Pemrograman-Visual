@@ -100,6 +100,25 @@ Module Program
             TataLetak.Periksa(f)
             Console.WriteLine("Lulus - Kalender koreksi memuat tanggal asli termasuk tahun kabisat")
         End Using
+        For Each awal As Date? In New Date?(){Nothing,hari.AddMonths(2),hari.AddDays(-1)}
+            Using f As New EditorForm("Ubah tanggal")
+                Dim masuk=f.Tanggal("Tanggal masuk",tersimpan:=sejak)
+                Dim rencana=f.RencanaKeluar(masuk,awal)
+                f.Show()
+                Application.DoEvents()
+                Dim kotak=Anak(f).OfType(Of CheckBox)().Single()
+                If rencana.Enabled<>awal.HasValue OrElse rencana.Value.Date<>If(awal,hari) Then Throw New Exception("Jadwal awal salah")
+                kotak.Checked=True
+                rencana.Value=hari.AddYears(1)
+                If Not rencana.Enabled OrElse rencana.Value.Date<>hari.AddYears(1) OrElse rencana.MinDate.Date<>sejak Then
+                    Throw New Exception("Tidak bisa menjadwalkan tanggal mendatang")
+                End If
+                kotak.Checked=False
+                If rencana.Enabled Then Throw New Exception("Pembatalan jadwal gagal")
+                TataLetak.Periksa(f)
+                Console.WriteLine("Lulus - Rencana keluar opsional, dapat dijadwalkan tahun depan dan dibatalkan")
+            End Using
+        Next
     End Sub
 
     Private Iterator Function Anak(parent As Control) As IEnumerable(Of Control)

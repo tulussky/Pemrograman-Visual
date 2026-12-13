@@ -27,18 +27,28 @@ Friend Partial Class Kost
 
     Public Function Kamar() As DataTable
         Staf()
-        Return db.Read("SELECT * FROM dbo.vKamar ORDER BY Lantai,NomorKamar")
+        Return db.Read("SELECT k.*,s.RencanaKeluar FROM dbo.vKamar k LEFT JOIN dbo.Sewa s ON s.SewaID=k.SewaID
+                        ORDER BY k.Lantai,k.NomorKamar")
     End Function
 
     Public Function Penghuni() As DataTable
         Staf()
-        Return db.Read("SELECT p.*,u.Username,k.NomorKamar,k.SewaID,k.TanggalMasuk FROM dbo.Penghuni p
+        Return db.Read("SELECT p.PenghuniID,p.NamaLengkap,k.NomorKamar,pk.TanggalMasuk,s.RencanaKeluar,
+                        p.NoHP,p.KontakDarurat,u.Username,s.SewaID,pk.PenempatanID FROM dbo.Penghuni p
                         LEFT JOIN dbo.Pengguna u ON u.PenghuniID=p.PenghuniID
-                        LEFT JOIN dbo.vKamar k ON k.PenghuniID=p.PenghuniID ORDER BY p.NamaLengkap")
+                        LEFT JOIN dbo.Sewa s ON s.PenghuniID=p.PenghuniID AND s.TanggalSelesai IS NULL
+                        LEFT JOIN dbo.PenempatanKamar pk ON pk.SewaID=s.SewaID AND pk.TanggalKeluar IS NULL
+                        LEFT JOIN dbo.Kamar k ON k.KamarID=pk.KamarID ORDER BY p.NamaLengkap")
     End Function
 
     Public Function Riwayat() As DataTable
-        Return db.Read("SELECT pk.PenempatanID,p.NamaLengkap,k.NomorKamar,pk.TanggalMasuk,pk.TanggalKeluar FROM dbo.PenempatanKamar pk
+        Return db.Read("SELECT pk.PenempatanID,pk.SewaID,p.PenghuniID,p.NamaLengkap,k.NomorKamar,pk.TanggalMasuk,
+                        CASE WHEN pk.TanggalKeluar IS NULL THEN s.RencanaKeluar END AS RencanaKeluar,pk.TanggalKeluar,
+                        CASE WHEN pk.TanggalKeluar IS NOT NULL THEN 'Selesai'
+                             WHEN s.RencanaKeluar IS NULL THEN 'Aktif'
+                             WHEN s.RencanaKeluar<=CONVERT(date,GETDATE()) THEN 'Perlu konfirmasi'
+                             ELSE 'Terjadwal' END AS Status
+                        FROM dbo.PenempatanKamar pk
                         JOIN dbo.Kamar k ON k.KamarID=pk.KamarID JOIN dbo.Sewa s ON s.SewaID=pk.SewaID
                         JOIN dbo.Penghuni p ON p.PenghuniID=s.PenghuniID WHERE (@p0=0 OR s.PenghuniID=@p0)
                         ORDER BY pk.TanggalMasuk DESC,pk.PenempatanID DESC", penghuniId)
@@ -134,7 +144,8 @@ Friend Partial Class Kost
     End Sub
 
     ' idSewa=0 berarti masuk pertama. kamarTujuan=0 berarti keluar.
-    Public Sub UbahPenempatan(resident As Integer, idSewa As Integer, kamarTujuan As Integer, Optional tanggal As Date?=Nothing)
+    Public Sub UbahPenempatan(resident As Integer, idSewa As Integer, kamarTujuan As Integer, Optional tanggal As Date?=Nothing,
+                              Optional idPenempatan As Integer=0)
         Petugas()
         Dim hari=If(tanggal,Date.Today).Date
         PeriksaTanggal(hari)
@@ -154,8 +165,9 @@ Friend Partial Class Kost
                          lease=CInt(u.Scalar("INSERT dbo.Sewa(PenghuniID,TanggalMulai,TarifBulananDisepakati) OUTPUT inserted.SewaID VALUES(@p0,@p1,@p2)",resident,hari,tarif))
                      Else
                          Dim mulai=u.Scalar("SELECT pk.TanggalMasuk FROM dbo.PenempatanKamar pk JOIN dbo.Sewa s ON s.SewaID=pk.SewaID
-                             WHERE pk.SewaID=@p0 AND s.PenghuniID=@p1 AND s.TanggalSelesai IS NULL AND pk.TanggalKeluar IS NULL",lease,resident)
-                         If mulai Is Nothing Then Throw New InvalidOperationException("Sewa sudah berubah. Muat ulang Data penghuni.")
+                             WHERE pk.SewaID=@p0 AND s.PenghuniID=@p1 AND s.TanggalSelesai IS NULL AND pk.TanggalKeluar IS NULL
+                             AND (@p2=0 OR pk.PenempatanID=@p2)",lease,resident,idPenempatan)
+                         If mulai Is Nothing Then Throw New InvalidOperationException("Sewa sudah berubah. Muat ulang halaman.")
                          PeriksaTanggal(hari,CDate(mulai))
                          If CInt(u.Scalar("SELECT COUNT(*) FROM dbo.Tagihan WHERE SewaID=@p0 AND Periode>@p1",lease,hari))>0 Then
                              Throw New InvalidOperationException("Tagihan untuk bulan sesudah tanggal ini sudah terbit. Periksa periode tagihan sebelum melanjutkan.")

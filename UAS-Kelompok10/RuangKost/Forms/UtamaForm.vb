@@ -169,8 +169,19 @@ Friend Partial Class UtamaForm
                     Dim data=sesi.Riwayat()
                     Dim g=Tabel(data)
                     Dim tools=Baris()
-                    tools.Controls.Add(Pencarian(g,data,"Cari nama atau nomor kamar","NamaLengkap","NomorKamar"))
-                    If sesi.Peran="Petugas" Then tools.Controls.Add(Tombol("Ubah tanggal",Sub() UbahTanggal(Pilihan(g)),True))
+                    tools.Controls.Add(Pencarian(g,data,"Cari nama, kamar, atau status","NamaLengkap","NomorKamar","Status"))
+                    If sesi.Peran="Petugas" Then
+                        tools.Controls.Add(Tombol("Ubah tanggal",Sub() UbahTanggal(Pilihan(g)),True))
+                        Dim konfirmasi=Tombol("Konfirmasi keluar",Sub() AkhiriSewa(Pilihan(g)))
+                        Dim perbarui As Action=Sub()
+                            konfirmasi.Enabled=g.CurrentRow IsNot Nothing AndAlso
+                                IsDBNull(g.CurrentRow.Cells("TanggalKeluar").Value)
+                        End Sub
+                        AddHandler g.CurrentCellChanged,Sub() perbarui()
+                        AddHandler g.DataBindingComplete,Sub() perbarui()
+                        perbarui()
+                        tools.Controls.Add(konfirmasi)
+                    End If
                     Tambah(body,tools)
                     Tambah(body,g,True)
             End Select
@@ -193,6 +204,7 @@ Friend Partial Class UtamaForm
         Dim bills=sesi.Tagihan()
         Dim openBills=bills.AsEnumerable().Where(Function(r) CDec(r("Sisa"))>0).ToList()
         Dim cards As New DeretStatistik()
+        Dim jadwal As String=Nothing
         If sesi.Peran="Penghuni" Then
             Dim kamarAktif=sesi.Riwayat().AsEnumerable().FirstOrDefault(Function(r) r.IsNull("TanggalKeluar"))
             Dim nomor=If(kamarAktif Is Nothing,"Belum ada kamar",CStr(kamarAktif("NomorKamar")))
@@ -208,6 +220,13 @@ Friend Partial Class UtamaForm
             TambahSorotan(body,New PanelHunian("Realisasi tagihan   ·   " & Date.Today.ToString("MMMM yyyy"),
                           proporsi.ToString("0%"),Rp(lunas) & " dari " & Rp(tagih) & " sudah dibayar",proporsi))
             Dim rooms=sesi.Kamar()
+            Dim rencana=rooms.AsEnumerable().Where(Function(r) Not r.IsNull("RencanaKeluar")).
+                Select(Function(r) CDate(r("RencanaKeluar"))).OrderBy(Function(hari) hari).ToArray()
+            If rencana.Length>0 Then
+                Dim jatuhTempo=rencana.Count(Function(hari) hari<=Date.Today)
+                jadwal=If(jatuhTempo>0,jatuhTempo & " sewa menunggu konfirmasi keluar",
+                          "Rencana keluar terdekat " & rencana(0).ToString("d MMMM yyyy"))
+            End If
             Dim terisi=rooms.AsEnumerable().Count(Function(r) CStr(r("Status"))="Terisi")
             cards.Tambah("Kamar terisi",terisi & " dari " & rooms.Rows.Count)
             Dim kas=sesi.Pembayaran(Date.Today).AsEnumerable().Sum(Function(r) CDec(r("JumlahBayar")))
@@ -219,6 +238,9 @@ Friend Partial Class UtamaForm
             cards.Tambah("Lewat jatuh tempo",Rp(terlambat),terlambat>0)
         End If
         Tambah(body,cards)
+        If jadwal IsNot Nothing Then
+            Tambah(body,Tombol(jadwal & "   ·   Lihat riwayat",Sub() Buka("Riwayat kamar")))
+        End If
         Tambah(body,Tulisan("Tagihan belum lunas",14,True))
         If openBills.Count=0 Then
             Tambah(body,Tulisan(If(bills.Rows.Count=0,"Belum ada tagihan.","Semua tagihan telah lunas."),11))
@@ -316,7 +338,8 @@ Friend Partial Class UtamaForm
 
     Private Sub DetailKamar(r As DataRow)
         Dim area=Screen.FromControl(Me).WorkingArea
-        Dim ukuran As New Size(Math.Min(Px(600),area.Width-Px(24)),Math.Min(Px(If(r.IsNull("PenghuniID"),407,444)),area.Height-Px(52)))
+        Dim tinggi=If(r.IsNull("PenghuniID"),407,If(r.IsNull("RencanaKeluar"),444,476))
+        Dim ukuran As New Size(Math.Min(Px(600),area.Width-Px(24)),Math.Min(Px(tinggi),area.Height-Px(52)))
         Using f As New Form With {.Text="Detail kamar",.StartPosition=FormStartPosition.CenterParent,.AutoScaleMode=AutoScaleMode.Dpi,.ClientSize=ukuran,.AutoScroll=True,
                                   .FormBorderStyle=FormBorderStyle.FixedDialog,.MinimizeBox=False,.MaximizeBox=False,.BackColor=Kertas,.Padding=New Padding(Px(18)),.Font=Font}
             Dim t=Kolom()
@@ -333,6 +356,11 @@ Friend Partial Class UtamaForm
             Tambah(t,cards)
             If Not r.IsNull("PenghuniID") Then
                 Tambah(t,Tulisan(CStr(r("NamaLengkap")) & "    ·    Sejak " & CDate(r("TanggalMasuk")).ToString("d MMM yyyy"),11,True))
+                If Not r.IsNull("RencanaKeluar") Then
+                    Dim rencana=CDate(r("RencanaKeluar"))
+                    Tambah(t,Tulisan("Rencana keluar " & rencana.ToString("d MMMM yyyy") &
+                        If(rencana<=Date.Today,"   ·   Perlu konfirmasi",""),10))
+                End If
             End If
             Dim actions=Baris()
             If sesi.Peran="Petugas" Then

@@ -68,16 +68,21 @@ Friend Partial Class UtamaForm
 
     Private Sub AkhiriSewa(r As DataRow)
         If r.IsNull("SewaID") Then Throw New InvalidOperationException("Penghuni ini belum mempunyai sewa aktif.")
+        If r.Table.Columns.Contains("TanggalKeluar") AndAlso Not r.IsNull("TanggalKeluar") Then
+            Throw New InvalidOperationException("Penempatan ini sudah selesai. Pilih baris sewa aktif.")
+        End If
         Dim masuk=CDate(r("TanggalMasuk"))
         Dim nama=CStr(r("NamaLengkap")), nomor=CStr(r("NomorKamar"))
         Using f As New EditorForm("Akhiri sewa")
-            f.Keterangan(nama & "   ·   Kamar " & nomor & "   ·   Masuk " & masuk.ToString("dd MMM yyyy"))
+            Dim info=nama & "   ·   Kamar " & nomor & "   ·   Masuk " & masuk.ToString("dd MMM yyyy")
+            If Not r.IsNull("RencanaKeluar") Then info &= vbCrLf & "Rencana keluar " & CDate(r("RencanaKeluar")).ToString("dd MMMM yyyy")
+            f.Keterangan(info)
             Dim keluar=f.Tanggal("Tanggal keluar",masuk)
             f.Jalankan(Me,Sub()
                 Dim hari=keluar.Value.Date
                 If Not Konfirmasi("Akhiri sewa " & nama & " pada " & hari.ToString("dd MMMM yyyy") &
                                   " dan kosongkan kamar " & nomor & "?") Then Throw New OperationCanceledException()
-                sesi.UbahPenempatan(CInt(r("PenghuniID")),CInt(r("SewaID")),0,hari)
+                sesi.UbahPenempatan(CInt(r("PenghuniID")),CInt(r("SewaID")),0,hari,CInt(r("PenempatanID")))
             End Sub,"Akhiri sewa")
             If f.DialogResult=DialogResult.OK Then Buka(halaman)
         End Using
@@ -85,27 +90,38 @@ Friend Partial Class UtamaForm
 
     Private Sub UbahTanggal(r As DataRow)
         Dim penghuni=CStr(r("NamaLengkap")) & "   ·   Kamar " & CStr(r("NomorKamar"))
+        Dim aktif=r.IsNull("TanggalKeluar")
         Using f As New EditorForm("Ubah tanggal")
-            f.Keterangan(penghuni & vbCrLf & "Pilih tanggal dalam bulan yang sama dengan catatan awal.")
+            f.Keterangan(penghuni)
             Dim masuk=f.Tanggal("Tanggal masuk",tersimpan:=CDate(r("TanggalMasuk")))
-            Dim keluar As DateTimePicker=Nothing
-            If Not r.IsNull("TanggalKeluar") Then
-                keluar=f.Tanggal("Tanggal keluar",tersimpan:=CDate(r("TanggalKeluar")))
+            Dim keluar As DateTimePicker
+            If aktif Then
+                keluar=f.RencanaKeluar(masuk,r.Field(Of Date?)("RencanaKeluar"))
+                f.Keterangan("Centang untuk memilih tanggal. Kamar tetap terisi sampai petugas mengonfirmasi keluar.")
             Else
-                f.Keterangan("Untuk mencatat tanggal keluar, pilih Akhiri sewa di Data penghuni.")
+                keluar=f.Tanggal("Tanggal keluar",tersimpan:=CDate(r("TanggalKeluar")))
+                f.Keterangan("Pilih tanggal dalam bulan yang sama dengan catatan awal.")
             End If
             f.Jalankan(Me,Sub()
                 Dim awal=masuk.Value.Date
                 Dim akhir As Date?=Nothing
+                Dim rencana As Date?=Nothing
                 Dim ringkas="Masuk " & awal.ToString("dd MMMM yyyy")
-                If keluar IsNot Nothing Then
+                If aktif Then
+                    If keluar.Enabled Then rencana=keluar.Value.Date
+                    Kost.PeriksaRencana(awal,rencana)
+                    ringkas &= vbCrLf & If(rencana.HasValue,"Rencana keluar " & rencana.GetValueOrDefault().ToString("dd MMMM yyyy"),
+                                            "Tanpa rencana keluar") & ". Sewa tetap aktif."
+                Else
                     akhir=keluar.Value.Date
                     Kost.PeriksaTanggal(akhir.Value,awal)
                     ringkas &= "   ·   Keluar " & akhir.Value.ToString("dd MMMM yyyy")
                 End If
-                If Not Konfirmasi("Simpan perubahan untuk " & penghuni & "?" & vbCrLf & ringkas & vbCrLf &
-                    "Tanggal pindah yang terkait atau jatuh tempo pertama akan ikut disesuaikan.") Then Throw New OperationCanceledException()
-                sesi.KoreksiTanggal(CInt(r("PenempatanID")),awal,akhir)
+                If Not aktif OrElse awal<>CDate(r("TanggalMasuk")) Then
+                    ringkas &= vbCrLf & "Tanggal pindah yang terkait atau jatuh tempo pertama akan ikut disesuaikan."
+                End If
+                If Not Konfirmasi("Simpan perubahan untuk " & penghuni & "?" & vbCrLf & ringkas) Then Throw New OperationCanceledException()
+                sesi.KoreksiTanggal(CInt(r("PenempatanID")),awal,akhir,rencana)
             End Sub)
             If f.DialogResult=DialogResult.OK Then Buka(halaman)
         End Using
