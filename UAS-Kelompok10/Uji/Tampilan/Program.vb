@@ -14,6 +14,8 @@ Module Program
         CultureInfo.CurrentCulture=CultureInfo.GetCultureInfo("id-ID")
         UjiKamar.Periksa()
         If args.Contains("--kamar") Then Return
+        CekKalender()
+        If args.Contains("--kalender") Then Return
         Dim folder=Path.Combine(Directory.GetCurrentDirectory(),"Screenshot",DateTime.Now.ToString("yyyyMMdd-HHmmss"))
         Directory.CreateDirectory(folder)
         Dim namaDb="RuangKost_Foto_" & Guid.NewGuid().ToString("N")
@@ -69,6 +71,35 @@ Module Program
                 drop.ExecuteNonQuery()
             End Using
         End Try
+    End Sub
+
+    Private Sub CekKalender()
+        Dim hari=Date.Today
+        Dim sejak=hari.AddDays(-8)
+        Using f As New EditorForm("Akhiri sewa")
+            Dim tanggal=f.Tanggal("Tanggal keluar",sejak)
+            f.Show()
+            Application.DoEvents()
+            If tanggal.Value.Date<>hari OrElse tanggal.MaxDate.Date<>hari OrElse tanggal.MinDate.Date<>sejak Then
+                Throw New InvalidOperationException("Batas atau nilai awal kalender salah.")
+            End If
+            tanggal.Value=sejak
+            If tanggal.Value.Date<>sejak Then Throw New InvalidOperationException("Tanggal keluar tidak bisa dipilih.")
+            TataLetak.Periksa(f)
+            Console.WriteLine("Lulus - Nilai awal hari ini dan batas tanggal keluar")
+        End Using
+        Using f As New EditorForm("Ubah tanggal")
+            Dim masuk=f.Tanggal("Tanggal masuk",tersimpan:=New Date(2024,2,8))
+            Dim keluar=f.Tanggal("Tanggal keluar",tersimpan:=New Date(2024,2,29))
+            f.Show()
+            Application.DoEvents()
+            If masuk.Value.Date<>New Date(2024,2,8) OrElse masuk.MinDate.Date<>New Date(2024,2,1) OrElse
+               keluar.MaxDate.Date<>New Date(2024,2,29) OrElse keluar.Value.Date<>New Date(2024,2,29) Then
+                Throw New InvalidOperationException("Pemilihan tanggal dalam bulan asli tidak sesuai.")
+            End If
+            TataLetak.Periksa(f)
+            Console.WriteLine("Lulus - Kalender koreksi memuat tanggal asli termasuk tahun kabisat")
+        End Using
     End Sub
 
     Private Iterator Function Anak(parent As Control) As IEnumerable(Of Control)

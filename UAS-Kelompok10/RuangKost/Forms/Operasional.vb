@@ -22,13 +22,7 @@ Friend Partial Class UtamaForm
                 Buka(halaman)
             End Sub))
             tools.Controls.Add(Tombol("Masuk / pindah kamar",Sub() Tempatkan(Pilihan(g))))
-            tools.Controls.Add(Tombol("Akhiri sewa",Sub()
-                Dim r=Pilihan(g)
-                If r.IsNull("SewaID") Then Throw New InvalidOperationException("Penghuni ini belum mempunyai sewa aktif.")
-                If Not Konfirmasi("Akhiri sewa " & r("NamaLengkap").ToString() & " hari ini dan kosongkan kamarnya?") Then Return
-                sesi.UbahPenempatan(CInt(r("PenghuniID")),CInt(r("SewaID")),0)
-                Buka(halaman)
-            End Sub))
+            tools.Controls.Add(Tombol("Akhiri sewa",Sub() AkhiriSewa(Pilihan(g))))
         End If
         Tambah(body,tools)
         Tambah(body,g,True)
@@ -52,17 +46,66 @@ Friend Partial Class UtamaForm
         If kosong.Length=0 Then Throw New InvalidOperationException("Semua kamar sedang terisi atau dirawat.")
         Dim aktif=Not r.IsNull("SewaID")
         Using f As New EditorForm(If(aktif,"Pindah kamar","Mulai sewa"))
+            f.Keterangan(CStr(r("NamaLengkap")) & If(aktif,"   ·   Kamar " & r("NomorKamar").ToString(),""))
             Dim opsi=kosong.Select(Function(x) x("NomorKamar").ToString() & "  ·  " & x("TipeKamar").ToString() &
                                               "  ·  " & Rp(CDec(x("TarifStandar"))) & "/bulan").ToArray()
             Dim kamar=f.Daftar("Kamar tujuan",opsi)
             kamar.DropDownWidth=opsi.Max(Function(o) TextRenderer.MeasureText(o,kamar.Font).Width)+Px(32)
+            Dim tanggal=f.Tanggal(If(aktif,"Tanggal pindah","Tanggal masuk"),r.Field(Of Date?)("TanggalMasuk"))
             f.Jalankan(Me,Sub()
                 Dim tujuan=kosong(kamar.SelectedIndex)
                 Dim harga=Rp(CDec(tujuan("TarifStandar")))
-                Dim catatan=If(aktif,"Tarif " & harga & " per bulan berlaku mulai bulan berikutnya.",
-                                     "Tagihan bulan pertama akan diterbitkan penuh sebesar " & harga & ".")
-                If Not Konfirmasi("Tempatkan " & CStr(r("NamaLengkap")) & " di kamar " & CStr(tujuan("NomorKamar")) & " mulai hari ini? " & catatan) Then Throw New OperationCanceledException("Penempatan dibatalkan.")
-                sesi.UbahPenempatan(CInt(r("PenghuniID")),If(aktif,CInt(r("SewaID")),0),CInt(tujuan("KamarID")))
+                Dim hari=tanggal.Value.Date
+                Dim catatan=If(aktif,"Tarif " & harga & " per bulan berlaku mulai " & hari.AddMonths(1).ToString("MMMM yyyy") & ".",
+                                     "Tagihan " & harga & " per bulan akan dibuat dari " & hari.ToString("MMMM yyyy") & " sampai bulan ini.")
+                If Not Konfirmasi("Tempatkan " & CStr(r("NamaLengkap")) & " di kamar " & CStr(tujuan("NomorKamar")) &
+                                  " mulai " & hari.ToString("dd MMMM yyyy") & "?" & vbCrLf & catatan) Then Throw New OperationCanceledException()
+                sesi.UbahPenempatan(CInt(r("PenghuniID")),If(aktif,CInt(r("SewaID")),0),CInt(tujuan("KamarID")),hari)
+            End Sub)
+            If f.DialogResult=DialogResult.OK Then Buka(halaman)
+        End Using
+    End Sub
+
+    Private Sub AkhiriSewa(r As DataRow)
+        If r.IsNull("SewaID") Then Throw New InvalidOperationException("Penghuni ini belum mempunyai sewa aktif.")
+        Dim masuk=CDate(r("TanggalMasuk"))
+        Dim nama=CStr(r("NamaLengkap")), nomor=CStr(r("NomorKamar"))
+        Using f As New EditorForm("Akhiri sewa")
+            f.Keterangan(nama & "   ·   Kamar " & nomor & "   ·   Masuk " & masuk.ToString("dd MMM yyyy"))
+            Dim keluar=f.Tanggal("Tanggal keluar",masuk)
+            f.Jalankan(Me,Sub()
+                Dim hari=keluar.Value.Date
+                If Not Konfirmasi("Akhiri sewa " & nama & " pada " & hari.ToString("dd MMMM yyyy") &
+                                  " dan kosongkan kamar " & nomor & "?") Then Throw New OperationCanceledException()
+                sesi.UbahPenempatan(CInt(r("PenghuniID")),CInt(r("SewaID")),0,hari)
+            End Sub,"Akhiri sewa")
+            If f.DialogResult=DialogResult.OK Then Buka(halaman)
+        End Using
+    End Sub
+
+    Private Sub UbahTanggal(r As DataRow)
+        Dim penghuni=CStr(r("NamaLengkap")) & "   ·   Kamar " & CStr(r("NomorKamar"))
+        Using f As New EditorForm("Ubah tanggal")
+            f.Keterangan(penghuni & vbCrLf & "Pilih tanggal dalam bulan yang sama dengan catatan awal.")
+            Dim masuk=f.Tanggal("Tanggal masuk",tersimpan:=CDate(r("TanggalMasuk")))
+            Dim keluar As DateTimePicker=Nothing
+            If Not r.IsNull("TanggalKeluar") Then
+                keluar=f.Tanggal("Tanggal keluar",tersimpan:=CDate(r("TanggalKeluar")))
+            Else
+                f.Keterangan("Untuk mencatat tanggal keluar, pilih Akhiri sewa di Data penghuni.")
+            End If
+            f.Jalankan(Me,Sub()
+                Dim awal=masuk.Value.Date
+                Dim akhir As Date?=Nothing
+                Dim ringkas="Masuk " & awal.ToString("dd MMMM yyyy")
+                If keluar IsNot Nothing Then
+                    akhir=keluar.Value.Date
+                    Kost.PeriksaTanggal(akhir.Value,awal)
+                    ringkas &= "   ·   Keluar " & akhir.Value.ToString("dd MMMM yyyy")
+                End If
+                If Not Konfirmasi("Simpan perubahan untuk " & penghuni & "?" & vbCrLf & ringkas & vbCrLf &
+                    "Tanggal pindah yang terkait atau jatuh tempo pertama akan ikut disesuaikan.") Then Throw New OperationCanceledException()
+                sesi.KoreksiTanggal(CInt(r("PenempatanID")),awal,akhir)
             End Sub)
             If f.DialogResult=DialogResult.OK Then Buka(halaman)
         End Using
@@ -134,11 +177,14 @@ Friend Partial Class UtamaForm
         Dim buatLaporan As Func(Of DokumenPembayaran)=Function()
             Dim baris=g.Rows.Cast(Of DataGridViewRow)().Where(Function(r) r.Visible).
                 Select(Function(r) DirectCast(r.DataBoundItem,DataRowView).Row)
-            Return New DokumenPembayaran(baris,periode,cari.Text)
+            Return New DokumenPembayaran(baris,periode,cari.Text,sesi.Nama)
         End Function
         Dim csv=Tombol("Ekspor CSV",Sub() CetakForm.Simpan(Me,buatLaporan(),False))
         Dim laporanPdf=Tombol("Cetak laporan",Sub() Pratinjau(buatLaporan()),True)
-        Dim bukti=Tombol("Cetak kuitansi",Sub() Pratinjau(New DokumenPembayaran(Pilihan(g))))
+        Dim bukti=Tombol("Cetak kuitansi",Sub()
+            Dim id=CInt(Pilihan(g)("PembayaranID"))
+            Pratinjau(New DokumenPembayaran(sesi.RincianKuitansi(id)))
+        End Sub)
         Dim aktif As Action=Sub()
             csv.Enabled=g.Rows.Count>0
             laporanPdf.Enabled=csv.Enabled

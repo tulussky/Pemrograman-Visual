@@ -1,7 +1,7 @@
 Imports System.Data
 Imports System.Security.Cryptography
 
-Friend Class Kost
+Friend Partial Class Kost
     Private ReadOnly db As Database
     Public ReadOnly Property Nama As String
     Public ReadOnly Property Peran As String
@@ -32,13 +32,13 @@ Friend Class Kost
 
     Public Function Penghuni() As DataTable
         Staf()
-        Return db.Read("SELECT p.*,u.Username,k.NomorKamar,k.SewaID FROM dbo.Penghuni p
+        Return db.Read("SELECT p.*,u.Username,k.NomorKamar,k.SewaID,k.TanggalMasuk FROM dbo.Penghuni p
                         LEFT JOIN dbo.Pengguna u ON u.PenghuniID=p.PenghuniID
                         LEFT JOIN dbo.vKamar k ON k.PenghuniID=p.PenghuniID ORDER BY p.NamaLengkap")
     End Function
 
     Public Function Riwayat() As DataTable
-        Return db.Read("SELECT p.NamaLengkap,k.NomorKamar,pk.TanggalMasuk,pk.TanggalKeluar FROM dbo.PenempatanKamar pk
+        Return db.Read("SELECT pk.PenempatanID,p.NamaLengkap,k.NomorKamar,pk.TanggalMasuk,pk.TanggalKeluar FROM dbo.PenempatanKamar pk
                         JOIN dbo.Kamar k ON k.KamarID=pk.KamarID JOIN dbo.Sewa s ON s.SewaID=pk.SewaID
                         JOIN dbo.Penghuni p ON p.PenghuniID=s.PenghuniID WHERE (@p0=0 OR s.PenghuniID=@p0)
                         ORDER BY pk.TanggalMasuk DESC,pk.PenempatanID DESC", penghuniId)
@@ -57,6 +57,23 @@ Friend Class Kost
                         FROM dbo.Pembayaran b JOIN dbo.vTagihan t ON t.TagihanID=b.TagihanID JOIN dbo.Pengguna u ON u.PenggunaID=b.DicatatOlehID
                         WHERE (@p0=0 OR t.PenghuniID=@p0) AND (@p1=1 OR (b.TanggalBayar>=@p2 AND b.TanggalBayar<@p3))
                         ORDER BY b.TanggalBayar DESC,b.PembayaranID DESC", penghuniId, semuaPeriode, awal, awal.AddMonths(1))
+    End Function
+
+    ' Cetak ulang tetap menunjukkan saldo pada saat transaksi, termasuk bila ada cicilan sesudahnya.
+    Public Function RincianKuitansi(idPembayaran As Integer) As DataRow
+        Dim hasil=db.Read("SELECT b.PembayaranID,b.TagihanID,t.NamaLengkap,t.Periode,b.TanggalBayar,
+            b.JumlahBayar,b.MetodeBayar,u.NamaLengkap AS Petugas,t.NominalTagihan,
+            ISNULL((SELECT SUM(l.JumlahBayar) FROM dbo.Pembayaran l
+                    WHERE l.TagihanID=b.TagihanID AND l.PembayaranID<b.PembayaranID),0) AS DibayarSebelumnya,
+            (SELECT TOP(1) k.NomorKamar FROM dbo.PenempatanKamar pk JOIN dbo.Kamar k ON k.KamarID=pk.KamarID
+             WHERE pk.SewaID=t.SewaID AND pk.TanggalMasuk<=EOMONTH(t.Periode)
+             AND (pk.TanggalKeluar IS NULL OR pk.TanggalKeluar>=t.Periode)
+             ORDER BY pk.PenempatanID) AS NomorKamar
+            FROM dbo.Pembayaran b JOIN dbo.vTagihan t ON t.TagihanID=b.TagihanID
+            JOIN dbo.Pengguna u ON u.PenggunaID=b.DicatatOlehID
+            WHERE b.PembayaranID=@p0 AND (@p1=0 OR t.PenghuniID=@p1)",idPembayaran,penghuniId)
+        If hasil.Rows.Count=0 Then Throw New InvalidOperationException("Kuitansi ini tidak tersedia. Muat ulang halaman.")
+        Return hasil.Rows(0)
     End Function
 
     Public Sub SimpanKamar(id As Integer, nomor As String, lantai As Integer, tipe As String, tarif As Decimal, perawatan As Boolean)
@@ -107,18 +124,20 @@ Friend Class Kost
         If jumlah<>1 Then Throw New InvalidOperationException("Data sudah berubah. Muat ulang halaman.")
     End Sub
 
-    Private Shared Sub Terbitkan(u As DbUnit)
-        u.Exec("DECLARE @hari date=GETDATE(); EXEC dbo.TerbitkanTagihan @hari")
+    Private Shared Sub Terbitkan(u As DbUnit, sampai As Date)
+        u.Exec("EXEC dbo.TerbitkanTagihan @Hari=@p0",sampai.Date)
     End Sub
 
     Public Sub BuatTagihan()
         Petugas()
-        db.Write(AddressOf Terbitkan)
+        db.Write(Sub(u) Terbitkan(u,Date.Today))
     End Sub
 
     ' idSewa=0 berarti masuk pertama. kamarTujuan=0 berarti keluar.
-    Public Sub UbahPenempatan(resident As Integer, idSewa As Integer, kamarTujuan As Integer)
+    Public Sub UbahPenempatan(resident As Integer, idSewa As Integer, kamarTujuan As Integer, Optional tanggal As Date?=Nothing)
         Petugas()
+        Dim hari=If(tanggal,Date.Today).Date
+        PeriksaTanggal(hari)
         db.Write(Sub(u)
                      Dim lease = idSewa
                      Dim tarif As Decimal
@@ -129,19 +148,31 @@ Friend Class Kost
                      End If
                      If lease=0 Then
                          If kamarTujuan=0 Then Throw New ArgumentException("Pilih kamar tujuan.")
-                         lease=CInt(u.Scalar("INSERT dbo.Sewa(PenghuniID,TanggalMulai,TarifBulananDisepakati) OUTPUT inserted.SewaID VALUES(@p0,GETDATE(),@p1)",resident,tarif))
+                         If CInt(u.Scalar("SELECT COUNT(*) FROM dbo.Sewa WHERE PenghuniID=@p0 AND (TanggalSelesai IS NULL OR TanggalSelesai>@p1)",resident,hari))>0 Then
+                             Throw New InvalidOperationException("Tanggal masuk bertabrakan dengan sewa lain milik penghuni ini.")
+                         End If
+                         lease=CInt(u.Scalar("INSERT dbo.Sewa(PenghuniID,TanggalMulai,TarifBulananDisepakati) OUTPUT inserted.SewaID VALUES(@p0,@p1,@p2)",resident,hari,tarif))
                      Else
-                         ' Terbitkan periode lama sebelum tarif atau status sewa berubah.
-                         Terbitkan(u)
-                         CekBaris(u.Exec("UPDATE pk SET TanggalKeluar=GETDATE() FROM dbo.PenempatanKamar pk JOIN dbo.Sewa s ON s.SewaID=pk.SewaID
-                             WHERE pk.SewaID=@p0 AND s.PenghuniID=@p1 AND pk.TanggalKeluar IS NULL",lease,resident))
+                         Dim mulai=u.Scalar("SELECT pk.TanggalMasuk FROM dbo.PenempatanKamar pk JOIN dbo.Sewa s ON s.SewaID=pk.SewaID
+                             WHERE pk.SewaID=@p0 AND s.PenghuniID=@p1 AND s.TanggalSelesai IS NULL AND pk.TanggalKeluar IS NULL",lease,resident)
+                         If mulai Is Nothing Then Throw New InvalidOperationException("Sewa sudah berubah. Muat ulang Data penghuni.")
+                         PeriksaTanggal(hari,CDate(mulai))
+                         If CInt(u.Scalar("SELECT COUNT(*) FROM dbo.Tagihan WHERE SewaID=@p0 AND Periode>@p1",lease,hari))>0 Then
+                             Throw New InvalidOperationException("Tagihan untuk bulan sesudah tanggal ini sudah terbit. Periksa periode tagihan sebelum melanjutkan.")
+                         End If
+                         ' Bulan pindah masih memakai tarif lama. Saat keluar, tagihan berhenti di bulan keluar.
+                         Terbitkan(u,hari)
+                         CekBaris(u.Exec("UPDATE dbo.PenempatanKamar SET TanggalKeluar=@p1 WHERE SewaID=@p0 AND TanggalKeluar IS NULL",lease,hari))
                      End If
                      If kamarTujuan=0 Then
-                         CekBaris(u.Exec("UPDATE dbo.Sewa SET TanggalSelesai=GETDATE() WHERE SewaID=@p0 AND TanggalSelesai IS NULL",lease))
+                         CekBaris(u.Exec("UPDATE dbo.Sewa SET TanggalSelesai=@p1 WHERE SewaID=@p0 AND TanggalSelesai IS NULL",lease,hari))
                      Else
-                         u.Exec("INSERT dbo.PenempatanKamar(SewaID,KamarID,TanggalMasuk) VALUES(@p0,@p1,GETDATE())",lease,kamarTujuan)
+                         If CInt(u.Scalar("SELECT COUNT(*) FROM dbo.PenempatanKamar WHERE KamarID=@p0 AND TanggalKeluar>@p1",kamarTujuan,hari))>0 Then
+                             Throw New InvalidOperationException("Kamar tujuan masih ditempati pada tanggal tersebut. Periksa Riwayat kamar.")
+                         End If
+                         u.Exec("INSERT dbo.PenempatanKamar(SewaID,KamarID,TanggalMasuk) VALUES(@p0,@p1,@p2)",lease,kamarTujuan,hari)
                          u.Exec("UPDATE dbo.Sewa SET TarifBulananDisepakati=@p0 WHERE SewaID=@p1",tarif,lease)
-                         Terbitkan(u)
+                         Terbitkan(u,Date.Today)
                      End If
                  End Sub)
     End Sub

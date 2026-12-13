@@ -35,7 +35,23 @@ Friend Class CetakForm
         Controls.Add(root)
         AddHandler lembar.Paint,Sub(sender,e)
             Dim areaKertas=Rectangle.Inflate(lembar.ClientRectangle,-10,-10)
-            If areaKertas.Width>0 AndAlso areaKertas.Height>0 Then Gambar(e.Graphics,areaKertas,halaman)
+            If areaKertas.Width<=0 OrElse areaKertas.Height<=0 Then Return
+            ' Render dua kali ukuran tampilan agar garis tabel tetap terlihat pada layar kecil.
+            Dim skala=Math.Min(areaKertas.Width/Kanvas.Lebar,areaKertas.Height/Kanvas.Tinggi)
+            If skala>=1.5 Then
+                Gambar(e.Graphics,areaKertas,halaman)
+                Return
+            End If
+            Dim w=Math.Max(1,CInt(Kanvas.Lebar*skala)),h=Math.Max(1,CInt(Kanvas.Tinggi*skala))
+            Using gambarHalaman As New Bitmap(2*w,2*h)
+                Using g=Graphics.FromImage(gambarHalaman)
+                    g.Clear(Color.White)
+                    Gambar(g,New RectangleF(0,0,gambarHalaman.Width,gambarHalaman.Height),halaman)
+                End Using
+                e.Graphics.InterpolationMode=Drawing2D.InterpolationMode.HighQualityBicubic
+                e.Graphics.PixelOffsetMode=Drawing2D.PixelOffsetMode.HighQuality
+                e.Graphics.DrawImage(gambarHalaman,(lembar.Width-w) \ 2,(lembar.Height-h) \ 2,w,h)
+            End Using
         End Sub
         Pindah(0)
     End Sub
@@ -88,6 +104,7 @@ Friend Class CetakForm
         Try
             g.TranslateTransform(area.X+(area.Width-Kanvas.Lebar*skala)/2.0F,area.Y+(area.Height-Kanvas.Tinggi*skala)/2.0F)
             g.ScaleTransform(skala,skala)
+            g.SmoothingMode=Drawing2D.SmoothingMode.AntiAlias
             g.FillRectangle(Brushes.White,0,0,Kanvas.Lebar,Kanvas.Tinggi)
             g.TextRenderingHint=Drawing.Text.TextRenderingHint.AntiAliasGridFit
             dokumen.Gambar(New KanvasWindows(g),nomor)
@@ -116,11 +133,29 @@ Friend Class KanvasWindows
         g=grafis
     End Sub
 
-    Public Overrides Sub Kotak(x As Double,y As Double,w As Double,h As Double,warna As Color)
+    Public Overrides Sub Kotak(x As Double,y As Double,w As Double,h As Double,warna As Color,Optional radius As Double=0)
         Using kuas As New SolidBrush(warna)
-            g.FillRectangle(kuas,CSng(x),CSng(y),CSng(w),CSng(h))
+            Dim batas As New RectangleF(CSng(x),CSng(y),CSng(w),CSng(h))
+            If radius>0 Then
+                g.FillRoundedRectangle(kuas,batas,New SizeF(CSng(2*radius),CSng(2*radius)))
+            Else
+                g.FillRectangle(kuas,batas)
+            End If
         End Using
     End Sub
+
+    Public Overrides Sub Gores(warna As Color,tebal As Double,ParamArray titik As PointF())
+        Using pena As New Pen(warna,CSng(tebal)) With {.LineJoin=Drawing2D.LineJoin.Round}
+            g.DrawLines(pena,titik)
+        End Using
+    End Sub
+
+    Public Overrides Function Ukur(isi As String,ukuran As Double,tebal As Boolean) As Double
+        Using font As New Font("Segoe UI",CSng(ukuran),If(tebal,FontStyle.Bold,FontStyle.Regular),GraphicsUnit.Pixel),
+              fmt As New StringFormat(StringFormat.GenericTypographic)
+            Return g.MeasureString(isi,font,Integer.MaxValue,fmt).Width
+        End Using
+    End Function
 
     Public Overrides Sub Teks(isi As String,x As Double,y As Double,w As Double,h As Double,
                                ukuran As Double,warna As Color,Optional tebal As Boolean=False,Optional kanan As Boolean=False)

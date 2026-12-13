@@ -170,6 +170,7 @@ Friend Partial Class UtamaForm
                     Dim g=Tabel(data)
                     Dim tools=Baris()
                     tools.Controls.Add(Pencarian(g,data,"Cari nama atau nomor kamar","NamaLengkap","NomorKamar"))
+                    If sesi.Peran="Petugas" Then tools.Controls.Add(Tombol("Ubah tanggal",Sub() UbahTanggal(Pilihan(g)),True))
                     Tambah(body,tools)
                     Tambah(body,g,True)
             End Select

@@ -51,9 +51,23 @@ Friend Class KanvasPdf
         Return New XSolidBrush(XColor.FromArgb(warna.R,warna.G,warna.B))
     End Function
 
-    Public Overrides Sub Kotak(x As Double,y As Double,w As Double,h As Double,warna As Color)
-        g.DrawRectangle(Kuas(warna),x,y,w,h)
+    Public Overrides Sub Kotak(x As Double,y As Double,w As Double,h As Double,warna As Color,Optional radius As Double=0)
+        If radius>0 Then
+            g.DrawRoundedRectangle(Kuas(warna),x,y,w,h,2*radius,2*radius)
+        Else
+            g.DrawRectangle(Kuas(warna),x,y,w,h)
+        End If
     End Sub
+
+    Public Overrides Sub Gores(warna As Color,tebal As Double,ParamArray titik As PointF())
+        Dim pena As New XPen(Kuas(warna).Color,tebal) With {.LineJoin=XLineJoin.Round}
+        g.DrawLines(pena,titik.Select(Function(t) New XPoint(t.X,t.Y)).ToArray())
+    End Sub
+
+    Public Overrides Function Ukur(isi As String,ukuran As Double,tebal As Boolean) As Double
+        Dim font As New XFont("Noto Sans",ukuran,If(tebal,XFontStyleEx.Bold,XFontStyleEx.Regular))
+        Return g.MeasureString(isi,font).Width
+    End Function
 
     Public Overrides Sub Teks(isi As String,x As Double,y As Double,w As Double,h As Double,
                                ukuran As Double,warna As Color,Optional tebal As Boolean=False,Optional kanan As Boolean=False)

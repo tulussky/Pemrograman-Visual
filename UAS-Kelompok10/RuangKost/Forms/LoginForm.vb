@@ -9,12 +9,15 @@ Friend Class LoginForm
     Private ReadOnly pesan As Label = Tulisan("",10)
     Private siap As Boolean
 
-    Public Sub New(database As Database)
+    Private ReadOnly penanda As String
+
+    Public Sub New(database As Database, Optional demo As Boolean=False)
         SuspendLayout()
         AutoScaleDimensions=New SizeF(96,96)
         AutoScaleMode=AutoScaleMode.Dpi
         db=database
-        Text="Ruang Kost • Masuk"
+        penanda=If(demo," • Demo","")
+        Text="Ruang Kost • Masuk" & penanda
         Font=Huruf(11)
         StartPosition=FormStartPosition.CenterScreen
         FormBorderStyle=FormBorderStyle.FixedDialog
@@ -130,6 +133,7 @@ Friend Class LoginForm
         sandi.Clear()
         pesan.Text=""
         Using utama As New UtamaForm(sesi)
+            utama.Text &= penanda
             Hide()
             Try
                 utama.ShowDialog()

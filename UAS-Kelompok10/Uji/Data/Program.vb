@@ -10,6 +10,7 @@ Module Program
 
     Sub Main(args As String())
         CekMandiri()
+        CekTanggal()
         CekPendaftaran()
         CekDokumen()
         If Not args.Contains("--tanpa-db") Then
@@ -32,6 +33,24 @@ Module Program
             End Using
         End If
         Console.WriteLine(lulus & " pemeriksaan lulus.")
+    End Sub
+
+    Private Sub CekTanggal()
+        Dim staf As New Kost(New Database(),2,"Petugas","Petugas",0)
+        Dim pemilik As New Kost(New Database(),1,"Pemilik","Pemilik",0)
+        Dim penghuni As New Kost(New Database(),3,"Penghuni","Penghuni",1)
+        Dim hari=Date.Today
+        Dim awal=New Date(hari.Year,hari.Month,1)
+        Kost.PeriksaTanggal(hari,hari)
+        Kost.PeriksaKoreksi(awal,hari)
+        Cek(True,"Tanggal masuk dan keluar boleh sama")
+        Ditolak(Of ArgumentException)(Sub() staf.UbahPenempatan(1,0,1,hari.AddDays(1)),"Tanggal masa depan ditolak sebelum koneksi database")
+        Ditolak(Of ArgumentException)(Sub() Kost.PeriksaTanggal(hari.AddDays(-1),hari),"Keluar sebelum masuk ditolak")
+        Ditolak(Of ArgumentException)(Sub() staf.KoreksiTanggal(1,hari,hari.AddDays(-1)),"Koreksi urutan tanggal tidak valid ditolak")
+        Ditolak(Of ArgumentException)(Sub() Kost.PeriksaKoreksi(awal,awal.AddDays(-1)),"Perubahan periode tagihan ditolak")
+        Ditolak(Of ArgumentException)(Sub() Kost.PeriksaKoreksi(awal,awal.AddYears(-1)),"Bulan sama pada tahun lain ditolak")
+        Ditolak(Of UnauthorizedAccessException)(Sub() pemilik.KoreksiTanggal(1,hari,Nothing),"Pemilik tidak bisa mengoreksi tanggal")
+        Ditolak(Of UnauthorizedAccessException)(Sub() penghuni.KoreksiTanggal(1,hari,hari),"Penghuni tidak bisa mengoreksi tanggal")
     End Sub
 
     Private Sub Cek(kondisi As Boolean, nama As String)
@@ -71,7 +90,10 @@ Module Program
                 End If
                 If resource.EndsWith("02_Contoh.sql") Then
                     Dim hashes=Regex.Matches(sql,"0x([0-9a-f]{32}),0x([0-9a-f]{64})")
-                    Cek(hashes.Count=4,"Empat akun contoh")
+                    Cek(hashes.Count=7,"Dua pengelola dan lima akun penghuni")
+                    For Each nama In {"Tulus","Yunus","Daffa","Brando","Alya Putri"}
+                        Cek(sql.Contains("('" & nama & "','0812",StringComparison.Ordinal),"Contoh penghuni " & nama)
+                    Next
                     For Each m As Match In hashes
                         Dim salt=Convert.FromHexString(m.Groups(1).Value)
                         Dim ref=Convert.FromHexString(m.Groups(2).Value)
@@ -107,18 +129,25 @@ Module Program
 
     Private Sub CekDokumen()
         Dim data As New DataTable()
-        For Each nama In {"PembayaranID","TagihanID","NamaLengkap","Periode","TanggalBayar","JumlahBayar","MetodeBayar","Petugas"}
+        For Each nama In {"PembayaranID","TagihanID","NamaLengkap","Periode","TanggalBayar","JumlahBayar","MetodeBayar","Petugas",
+                          "NominalTagihan","DibayarSebelumnya","NomorKamar"}
             data.Columns.Add(nama,GetType(Object))
         Next
         Dim periode=New Date(2026,12,1)
+        Dim metode={"Transfer","Tunai","QRIS"}
         For i=1 To 27
-            data.Rows.Add(i,5,"Alya Putri",periode,periode.AddDays(5),600000D,"Transfer","Petugas Kost")
+            data.Rows.Add(i,5,"Alya Putri",periode,periode.AddDays(5),600000D,metode((i-1) Mod 3),"Petugas Kost",900000D,0D,"A-03")
         Next
         Dim satu As New DokumenPembayaran(data.Rows(0))
         Cek(satu.NamaFile="Kuitansi-RK-000001" AndAlso satu.Total=600000D,"Kuitansi hanya memuat satu transaksi")
-        Dim semua As New DokumenPembayaran(data.AsEnumerable(),periode,"")
+        Cek(DokumenPembayaran.Terbilang(600000D)="Enam ratus ribu rupiah","Terbilang cicilan sewa")
+        Cek(DokumenPembayaran.Terbilang(1101000D)="Satu juta seratus satu ribu rupiah","Terbilang jutaan dan ratusan ribu")
+        Cek(DokumenPembayaran.Terbilang(1000000001012D)="Satu triliun seribu dua belas rupiah","Terbilang triliun dan belasan")
+        Dim semua As New DokumenPembayaran(data.AsEnumerable(),periode,"","Pemilik Kost")
+        Dim pribadi As New DokumenPembayaran(data.AsEnumerable().Take(20),Nothing,"Alya","Alya Putri")
+        Cek(pribadi.JumlahHalaman=2 AndAlso pribadi.Total=12000000D,"Dua halaman penuh untuk pembayaran penghuni")
         Cek(semua.JumlahHalaman=3 AndAlso semua.Total=16200000D,"Hitungan penerimaan lintas halaman")
-        For Each dok In {satu,semua}
+        For Each dok In {satu,semua,pribadi}
             Using aliran As New MemoryStream(KanvasPdf.Buat(dok)), baca=PdfSharp.Pdf.IO.PdfReader.Open(aliran,PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
                 Cek(baca.PageCount=dok.JumlahHalaman,"PDF terbaca dengan jumlah halaman sesuai")
             End Using
@@ -139,8 +168,20 @@ Module Program
         Dim staf=db.Login("petugas01","KostDemo10!")
         Dim pemilik=db.Login("pemilik01","KostDemo10!")
         Dim alya=db.Login("alya","KostDemo10!")
-        Dim bima=db.Login("bima","KostDemo10!")
-        Cek(staf.Peran="Petugas" AndAlso pemilik.Peran="Pemilik" AndAlso alya.Peran="Penghuni" AndAlso bima.Peran="Penghuni","Login empat akun melalui basis data")
+        Dim tulus=db.Login("tulus","KostDemo10!")
+        Cek(staf.Peran="Petugas" AndAlso pemilik.Peran="Pemilik","Login akun pengelola")
+        Dim awal=staf.Penghuni()
+        Cek(awal.Rows.Count=5 AndAlso awal.AsEnumerable().Select(Function(r) CStr(r("NomorKamar"))).Distinct().Count()=5,"Lima penghuni dengan kamar berbeda setelah dua kali persiapan")
+        For Each contoh In {("tulus","Tulus","A-01",850000D),("yunus","Yunus","A-02",0D),
+                             ("daffa","Daffa","B-02",1100000D),("brando","Brando","B-03",900000D),
+                             ("alya","Alya Putri","A-03",300000D)}
+            Dim penghuniDemo=db.Login(contoh.Item1,"KostDemo10!")
+            Dim tempat=penghuniDemo.Riwayat().AsEnumerable().Single()
+            Dim tagihanDemo=penghuniDemo.Tagihan().AsEnumerable().Single()
+            Cek(penghuniDemo.Peran="Penghuni" AndAlso penghuniDemo.Nama=contoh.Item2 AndAlso
+                CStr(tempat("NamaLengkap"))=contoh.Item2 AndAlso CStr(tempat("NomorKamar"))=contoh.Item3 AndAlso
+                CDec(tagihanDemo("Sisa"))=contoh.Item4,"Login, kamar dan sisa tagihan " & contoh.Item2)
+        Next
         Cek(db.Login("alya","salah") Is Nothing,"Login dengan sandi keliru ditolak")
         db.TambahPenghuni("Ayu","081230000007","Ibu","ayu.baru","KostUji10!")
         Dim akunBaru=db.Login("ayu.baru","KostUji10!")
@@ -148,12 +189,14 @@ Module Program
         Ditolak(Of UnauthorizedAccessException)(Sub() akunBaru.BuatTagihan(),"Pendaftar tidak dapat menerbitkan tagihan")
         Ditolak(Of InvalidOperationException)(Sub() db.TambahPenghuni("Tes","081230000008","Ibu","petugas01","KostUji10!"),"Nama petugas tidak dapat digunakan kembali")
         Ditolak(Of InvalidOperationException)(Sub() db.TambahPenghuni("Tes","+6281230000007","Ibu","penghuni2","KostUji10!"),"Nomor yang sama dengan awalan +62 ditolak")
-        Cek(staf.Penghuni().Rows.Count=3,"Tidak ada profil tambahan setelah pendaftaran gagal")
+        Cek(staf.Penghuni().Rows.Count=6,"Tidak ada profil tambahan setelah pendaftaran gagal")
         Dim idBaru=CInt(staf.Penghuni().Select("Username='ayu.baru'").Single()("PenghuniID"))
         Ditolak(Of UnauthorizedAccessException)(Sub() akunBaru.UbahPenempatan(idBaru,0,1),"Pendaftar tidak bisa menempatkan dirinya sendiri")
         Dim tag=alya.Tagihan().Rows.Cast(Of DataRow)().Single()
-        Cek(CDec(tag("Sisa"))=300000D AndAlso bima.Tagihan().Rows.Count=1 AndAlso bima.Pembayaran(Today,True).Rows.Count=0,"Pemisahan data Alya dan Bima")
+        Cek(CDec(tag("Sisa"))=300000D AndAlso tulus.Tagihan().Rows.Count=1 AndAlso tulus.Pembayaran(Today,True).Rows.Count=0,"Pemisahan data Alya dan Tulus")
         Dim id=CInt(tag("TagihanID"))
+        Dim pertama=CInt(alya.Pembayaran(Today,True).Rows(0)("PembayaranID"))
+        Ditolak(Of InvalidOperationException)(Sub() tulus.RincianKuitansi(pertama),"Kuitansi Alya tidak dapat dibuka penghuni lain")
         Try
             db.Write(Sub(u) u.Exec("UPDATE dbo.Tagihan SET JatuhTempo=DATEADD(day,-1,Periode) WHERE TagihanID=@p0",id))
             Throw New Exception("Tanggal jatuh tempo sebelum periode semestinya ditolak")
@@ -163,12 +206,14 @@ Module Program
         staf.Bayar(id,100000,"Tunai")
         Ditolak(Of InvalidOperationException)(Sub() staf.Bayar(id,300000,"Tunai"),"Pembayaran berlebih ditolak")
         staf.Bayar(id,200000,"QRIS")
+        Dim akhir=staf.RincianKuitansi(CInt(alya.Pembayaran(Today,True).Rows(0)("PembayaranID")))
+        Cek(CDec(akhir("DibayarSebelumnya"))=700000D AndAlso CDec(akhir("JumlahBayar"))=200000D,"Kuitansi terakhir menghitung pembayaran terdahulu")
         Cek(CStr(alya.Tagihan().Rows(0)("Status"))="Lunas" AndAlso alya.Pembayaran(Today,True).Rows.Count=3,"Dua pembayaran baru melunasi tagihan")
         Dim totals=pemilik.Pembayaran(Today).AsEnumerable().Sum(Function(r) CDec(r("JumlahBayar")))
-        Cek(totals=900000D,"Laporan pemilik berdasarkan kas masuk")
+        Cek(totals=1750000D,"Laporan pemilik berdasarkan kas masuk")
         staf.BuatTagihan()
         staf.BuatTagihan()
-        Cek(staf.Tagihan().Rows.Count=2,"Penerbitan tagihan berulang tidak menggandakan data")
+        Cek(staf.Tagihan().Rows.Count=5,"Penerbitan tagihan berulang tidak menggandakan data")
         Dim aktif=staf.Penghuni().Select("Username='alya'").Single()
         Dim kosong=staf.Kamar().Select("NomorKamar='B-01'").Single()
         Dim terisi=staf.Kamar().Select("NomorKamar='A-01'").Single()
@@ -177,6 +222,9 @@ Module Program
         staf.UbahPenempatan(penghuni,sewa,CInt(kosong("KamarID")))
         Cek(alya.Riwayat().Rows.Count=2 AndAlso CStr(alya.Riwayat().Rows(0)("NomorKamar"))="B-01","Pindah kamar mempertahankan riwayat")
         Cek(CDec(alya.Tagihan().Rows(0)("NominalTagihan"))=900000D,"Tarif baru tidak mengubah tagihan lama")
+        Dim cetakUlang=alya.RincianKuitansi(pertama)
+        Cek(CStr(cetakUlang("NomorKamar"))="A-03" AndAlso CDec(cetakUlang("DibayarSebelumnya"))=0D AndAlso
+            CDec(cetakUlang("NominalTagihan"))-CDec(cetakUlang("JumlahBayar"))=300000D,"Cetak ulang mempertahankan kamar dan saldo sebelum pelunasan")
         staf.UbahPenempatan(penghuni,sewa,0)
         Cek(staf.Kamar().Select("NomorKamar='B-01'").Single()("Status").ToString()="Kosong","Keluar mengosongkan kamar")
         Ditolak(Of SqlException)(Sub() staf.HapusPenghuni(penghuni),"Penghapusan penghuni dengan riwayat ditolak")
@@ -200,5 +248,57 @@ Module Program
         Cek(akunBaru.Riwayat().Rows.Count=1 AndAlso akunBaru.Riwayat().Rows(0)("NomorKamar").ToString()="B-01" AndAlso akunBaru.Tagihan().Rows.Count=1,"Penempatan pendaftar oleh petugas memulai sewa dan membuat tagihan pertama")
         staf.HapusKamar(room)
         Cek(staf.Kamar().Select("NomorKamar='Z-01'").Length=0,"Kamar kosong tanpa riwayat dapat dihapus")
+        CekPenempatan(db,staf)
+    End Sub
+
+    Private Sub CekPenempatan(db As Database, staf As Kost)
+        Dim bulan=New Date(Today.Year,Today.Month,1).AddMonths(-2)
+        staf.SimpanPenghuni(0,"Uji Kalender","08123456789","Keluarga","kalender","KostUji10!")
+        Dim orang=db.Login("kalender","KostUji10!")
+        Dim id=CInt(staf.Penghuni().Select("Username='kalender'").Single()("PenghuniID"))
+        staf.SimpanKamar(0,"U-01",2,"Standar",850000,False)
+        staf.SimpanKamar(0,"U-02",2,"Deluxe",1100000,False)
+        Dim asal=CInt(staf.Kamar().Select("NomorKamar='U-01'").Single()("KamarID"))
+        Dim tujuan=CInt(staf.Kamar().Select("NomorKamar='U-02'").Single()("KamarID"))
+        staf.UbahPenempatan(id,0,asal,bulan.AddDays(1))
+        Dim aktif=staf.Kamar().Select("NomorKamar='U-01'").Single()
+        Dim sewa=CInt(aktif("SewaID"))
+        Cek(CDate(aktif("TanggalMasuk"))=bulan.AddDays(1) AndAlso orang.Tagihan().Rows.Count=3,"Masuk pada tanggal pilihan menagih semua bulan sewa")
+        Ditolak(Of ArgumentException)(Sub() staf.UbahPenempatan(id,sewa,0,bulan),"Keluar sebelum penempatan ditolak")
+        Ditolak(Of InvalidOperationException)(Sub() staf.UbahPenempatan(id,sewa,0,bulan.AddDays(4)),"Keluar tidak menghapus tagihan yang terbit")
+        Dim catatan=CInt(orang.Riwayat().Rows(0)("PenempatanID"))
+        staf.KoreksiTanggal(catatan,bulan.AddDays(2),Nothing)
+        Cek(CDate(orang.Tagihan().Rows(2)("JatuhTempo"))=bulan.AddDays(11),"Jatuh tempo pertama mengikuti koreksi tanggal masuk")
+        staf.UbahPenempatan(id,sewa,0,Today)
+        Cek(CDate(orang.Riwayat().Rows(0)("TanggalKeluar"))=Today,"Tanggal keluar tersimpan")
+
+        ' Simulasikan sewa lama yang belum ditagih untuk menguji perpindahan dan keluar lintas bulan.
+        Dim lama=bulan.AddMonths(-4)
+        Dim pindah=lama.AddMonths(1).AddDays(3)
+        Dim kontrak As Integer
+        db.Write(Sub(u)
+            kontrak=CInt(u.Scalar("INSERT dbo.Sewa(PenghuniID,TanggalMulai,TarifBulananDisepakati)
+                OUTPUT inserted.SewaID VALUES(@p0,@p1,850000)",id,lama))
+            u.Exec("INSERT dbo.PenempatanKamar(SewaID,KamarID,TanggalMasuk,TanggalKeluar) VALUES(@p0,@p1,@p2,@p3)",kontrak,tujuan,lama,pindah)
+            u.Exec("INSERT dbo.PenempatanKamar(SewaID,KamarID,TanggalMasuk) VALUES(@p0,@p1,@p2)",kontrak,asal,pindah)
+        End Sub)
+        Dim selesai=lama.AddMonths(2).AddDays(10)
+        staf.UbahPenempatan(id,kontrak,0,selesai)
+        Dim akhir=orang.Riwayat().Rows(1)
+        Dim idLama=CInt(akhir("PenempatanID"))
+        Cek(CDate(akhir("TanggalKeluar"))=selesai AndAlso orang.Tagihan().Rows.Count=6,"Sewa lampau hanya ditagih sampai bulan keluar")
+        staf.KoreksiTanggal(idLama,pindah.AddDays(1),selesai.AddDays(-1))
+        Cek(CDate(db.Read("SELECT TanggalSelesai FROM dbo.Sewa WHERE SewaID=@p0",kontrak).Rows(0)(0))=selesai.AddDays(-1),"Koreksi tanggal keluar juga memperbarui sewa")
+        Dim sebelum=orang.Riwayat().Rows(2)
+        Cek(CDate(sebelum("TanggalKeluar"))=pindah.AddDays(1),"Koreksi tanggal masuk memperbarui tanggal keluar kamar asal")
+        staf.KoreksiTanggal(CInt(sebelum("PenempatanID")),lama,pindah)
+        Cek(CDate(orang.Riwayat().Rows(1)("TanggalMasuk"))=pindah,"Koreksi tanggal keluar memperbarui tanggal masuk kamar tujuan")
+        Ditolak(Of InvalidOperationException)(Sub() staf.UbahPenempatan(id,0,tujuan,pindah),"Sewa dengan periode tumpang tindih ditolak")
+        ' Perpindahan dua kamar dalam periode yang masih terbuka.
+        staf.UbahPenempatan(id,0,tujuan,Today)
+        Dim terakhir=CInt(staf.Kamar().Select("NomorKamar='U-02'").Single()("SewaID"))
+        staf.UbahPenempatan(id,terakhir,asal,Today)
+        Dim riwayat=orang.Riwayat()
+        Cek(CDate(riwayat.Rows(0)("TanggalMasuk"))=Today AndAlso CDate(riwayat.Rows(1)("TanggalKeluar"))=Today,"Tanggal pindah sama pada kedua kamar")
     End Sub
 End Module

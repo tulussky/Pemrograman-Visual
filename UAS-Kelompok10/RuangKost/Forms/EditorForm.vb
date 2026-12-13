@@ -66,6 +66,20 @@ Friend Class EditorForm
         Return x
     End Function
 
+    Public Function Tanggal(nama As String, Optional minimum As Date?=Nothing, Optional tersimpan As Date?=Nothing) As DateTimePicker
+        Dim x As New DateTimePicker With {.Format=DateTimePickerFormat.Custom,.CustomFormat="dd MMMM yyyy",
+                                         .MaxDate=Date.Today,.Value=If(tersimpan,Date.Today).Date}
+        If minimum.HasValue Then x.MinDate=minimum.Value.Date
+        If tersimpan.HasValue Then
+            Dim awalBulan=New Date(x.Value.Year,x.Value.Month,1)
+            x.MinDate=awalBulan
+            Dim akhirBulan=awalBulan.AddMonths(1).AddDays(-1)
+            If akhirBulan<x.MaxDate Then x.MaxDate=akhirBulan
+        End If
+        Field(nama,x)
+        Return x
+    End Function
+
     Public Sub Keterangan(teks As String)
         Dim info=Tulisan(teks,10)
         info.ForeColor=Redup
