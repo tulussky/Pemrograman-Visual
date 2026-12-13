@@ -58,7 +58,7 @@ Friend Class Database
         connectionString = settings
     End Sub
 
-    Public Sub Prepare()
+    Public Sub Prepare(Optional sandiAwal As IReadOnlyDictionary(Of String,String)=Nothing)
         Dim config As New SqlConnectionStringBuilder(connectionString)
         Dim catalog = config.InitialCatalog
         config.InitialCatalog = "master"
@@ -73,11 +73,11 @@ Friend Class Database
                 master.Exec("EXEC sys.sp_releaseapplock @Resource=@p0,@LockOwner='Session'", "RuangKost.Init." & catalog)
             End Try
         End Using
-        SiapkanSkema()
+        SiapkanSkema(sandiAwal)
     End Sub
 
     ' Database cloud sudah dibuat oleh penyedia. Tidak perlu akses ke master.
-    Public Sub SiapkanSkema()
+    Public Sub SiapkanSkema(Optional sandiAwal As IReadOnlyDictionary(Of String,String)=Nothing)
         Write(Sub(u)
                   If CInt(u.Scalar("SELECT COUNT(*) FROM sys.extended_properties WHERE class=0 AND name='RuangKostV1'")) > 0 Then Return
                   If CInt(u.Scalar("SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0")) > 0 Then Throw New InvalidOperationException("Nama database sudah digunakan oleh database lain.")
@@ -90,6 +90,17 @@ Friend Class Database
                           Next
                       End Using
                   Next
+                  If sandiAwal IsNot Nothing Then
+                      ' Data contoh dan sandi privat VPS dibuat di dalam satu transaksi.
+                      For Each nama In {"pemilik01","petugas01","alya","bima"}
+                          Dim salt=RandomNumberGenerator.GetBytes(16)
+                          Dim sandi=sandiAwal(nama)
+                          If String.IsNullOrWhiteSpace(sandi) OrElse sandi.Length<16 Then Throw New ArgumentException("Sandi awal VPS tidak valid.")
+                          If u.Exec("UPDATE dbo.Pengguna SET Salt=@p0, PasswordHash=@p1 WHERE Username=@p2",salt,Hash(sandi,salt),nama)<>1 Then
+                              Throw New InvalidOperationException("Akun awal VPS tidak lengkap.")
+                          End If
+                      Next
+                  End If
                   u.Exec("EXEC sys.sp_addextendedproperty 'RuangKostV1', 1")
               End Sub)
     End Sub

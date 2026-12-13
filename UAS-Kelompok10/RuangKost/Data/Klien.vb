@@ -4,6 +4,8 @@ Imports System.Net.Security
 Imports System.Net.Sockets
 Imports System.Net.WebSockets
 Imports System.Security.Authentication
+Imports System.Security.Cryptography
+Imports System.Security.Cryptography.X509Certificates
 Imports System.Threading
 
 ' Satu saluran TLS per sesi login. Tidak ada sandi tersimpan atau percobaan ulang transaksi.
@@ -19,6 +21,15 @@ Friend NotInheritable Class Klien
         Try
             If kode.Daring IsNot Nothing Then
                 web=New ClientWebSocket()
+                If kode.Sidik IsNot Nothing Then
+                    ' RK3 memakai sidik SHA-256 sertifikat VPS yang diterima lewat undangan privat.
+                    ' RK2 tetap memakai rantai kepercayaan dan nama domain yang diperiksa Windows.
+                    web.Options.RemoteCertificateValidationCallback=Function(sender,cert,chain,errors)
+                        Dim x=TryCast(cert,X509Certificate2)
+                        Return x IsNot Nothing AndAlso Date.UtcNow>=x.NotBefore.ToUniversalTime() AndAlso
+                            Date.UtcNow<=x.NotAfter.ToUniversalTime() AndAlso x.GetCertHashString(HashAlgorithmName.SHA256)=kode.Sidik
+                    End Function
+                End If
                 Using batas As New CancellationTokenSource(TimeSpan.FromSeconds(20))
                     web.ConnectAsync(kode.Daring,batas.Token).GetAwaiter().GetResult()
                 End Using
@@ -41,7 +52,7 @@ Friend NotInheritable Class Klien
         Catch ex As Exception
             Dispose()
             If TypeOf ex Is InvalidOperationException Then Throw
-            If kode.Daring IsNot Nothing Then Throw New InvalidOperationException("Server online tidak dapat dijangkau. Periksa internet, alamat dan status server.",ex)
+            If kode.Daring IsNot Nothing Then Throw New InvalidOperationException("Gagal terhubung. Periksa internet, status server dan kode aktif dari pengelola.",ex)
             If TypeOf ex Is AuthenticationException Then Throw New InvalidOperationException("Identitas pusat berbeda. Minta kode terbaru dari laptop pusat.",ex)
             Throw New InvalidOperationException("Tidak bisa terhubung. Periksa kode, jaringan, izin firewall privat, dan pastikan pusat masih aktif.",ex)
         End Try

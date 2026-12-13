@@ -23,7 +23,17 @@ Partial Module Program
                 End Using
                 Try
                     Dim target As New SqlConnectionStringBuilder(master.ConnectionString) With {.InitialCatalog=nama}
-                    CekDatabase(New Database(target.ConnectionString))
+                    Dim uji As New Database(target.ConnectionString)
+                    If args.Contains("--vps") Then
+                        Dim profil=ProfilVps.Buat("203.0.113.5")
+                        uji.Prepare(profil.Sandi)
+                        uji.Prepare(ProfilVps.Buat("203.0.113.6").Sandi)
+                        For Each akun In profil.Sandi
+                            Cek(uji.Login(akun.Key,akun.Value) IsNot Nothing AndAlso uji.Login(akun.Key,"KostDemo10!") Is Nothing,"Sandi awal privat VPS bertahan pada LocalDB")
+                        Next
+                    Else
+                        CekDatabase(uji)
+                    End If
                 Finally
                     SqlConnection.ClearAllPools()
                     Using drop As New SqlCommand("DROP DATABASE [" & nama & "]",conn)

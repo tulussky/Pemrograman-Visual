@@ -8,7 +8,7 @@
     <AssemblyName>RuangKostServer</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../RuangKost/Data/*.vb" Exclude="../RuangKost/Data/Pusat.vb;../RuangKost/Data/Klien.vb" />
+    <Compile Include="../RuangKost/Data/*.vb" Exclude="../RuangKost/Data/Pusat.vb" />
     <EmbeddedResource Include="../RuangKost/Database/*.sql" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
   </ItemGroup>

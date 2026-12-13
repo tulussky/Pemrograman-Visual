@@ -6,7 +6,8 @@ Proyek UAS Pemrograman Visual Kelompok 10 — Tulus, Yunus, Daffa, dan Brando. A
 
 **[Simulasi tiga laptop](Pratinjau-Mac/Contoh-3-Laptop.html?raw=true)** · **[Panduan aktivasi server](Server/PANDUAN.md)** · **[Paket server .NET 10](Aplikasi-Windows/RuangKost-Server.zip?raw=true)**
 
-- **Online tanpa laptop pusat.** Pengelola lebih dahulu memasang layanan pada hosting yang mendukung WSS. Gunakan server Windows dengan LocalDB untuk mempertahankan teknologi UAS. Azure App Service dan Azure SQL adalah alternatif cloud. Di tiap laptop, pilih **Koneksi antar laptop**, tempel kode RK2, lalu tekan **Gabung**. Konfirmasi domain pengelola sebelum masuk. ZIP tidak menyertakan alamat server aktif.
+- **Windows VPS tanpa laptop pusat.** [Unduh paket VPS](Aplikasi-Windows/RuangKost-Windows-VPS.zip?raw=true) dan ikuti [panduan Windows VPS](Server/WINDOWS-VPS.md). Server menjalankan LocalDB, membuat kode RK3 dan sandi awal acak. Di setiap laptop pilih **Koneksi antar laptop**, tempel kode RK3 dan tekan **Gabung**. Periksa IP sebelum masuk. Kalian perlu menyediakan VPS sendiri. Soal menyebut LocalDB, sewa VPS bersifat opsional.
+- **Server berdomain.** Untuk layanan HTTPS yang memiliki domain dan sertifikat tepercaya, gunakan [panduan server RK2](Server/PANDUAN.md).
 - **Demo Wi-Fi tanpa hosting.** Pasang LocalDB di satu laptop. Pada halaman masuk pilih **Koneksi antar laptop**, pilih alamat Wi-Fi yang sesuai dan tekan **Mulai sebagai pusat**. Salin kode RK1 sesuai peran dan bagikan secara privat. Di laptop lain pilih **Koneksi antar laptop**, tempel kode, lalu pilih **Gabung**. Biarkan pusat tetap menyala. Gunakan jaringan privat tepercaya yang mengizinkan komunikasi antarperangkat. Izinkan aplikasi di firewall jaringan privat jika diminta. Pusat mendengarkan TCP 47110 hanya pada alamat yang dipilih. Gunakan kode baru setiap kali pusat dimulai.
 - **Mode lokal.** Login langsung untuk menggunakan LocalDB milik akun Windows ini. Database setiap laptop berdiri sendiri. Data lama tidak digabung otomatis.
 
@@ -15,9 +16,11 @@ Kode penghuni melayani pendaftaran dan login penghuni. Kode pengelola melayani l
 ## Menjalankan di Windows x64
 
 1. [Unduh Ruang Kost untuk Windows x64](Aplikasi-Windows/RuangKost-Windows-x64.zip?raw=true). Ekstrak seluruh ZIP lalu buka **RuangKost.exe**. Paket sudah menyertakan .NET 10.
-2. Untuk penggunaan online, gabung memakai kode RK2 sebelum login. Untuk penggunaan lokal, jika SQL Server Express LocalDB belum terpasang, ikuti petunjuk saat login untuk mengunduh dan menjalankan **SqlLocalDB.msi**, lalu buka kembali aplikasi.
+2. Untuk penggunaan online, gabung memakai kode RK3 atau RK2 sebelum login. Untuk penggunaan lokal, jika SQL Server Express LocalDB belum terpasang, ikuti petunjuk saat login untuk mengunduh dan menjalankan **SqlLocalDB.msi**, lalu buka kembali aplikasi.
 3. Gunakan salah satu akun demo atau pilih **Daftar akun penghuni**. Dalam mode lokal, saat pertama kali masuk atau mendaftar, aplikasi menyiapkan database **RuangKostK10** pada instance **(localdb)\MSSQLLocalDB**. Data contoh dibuat sekali. Pembayaran dan data yang dibuat berikutnya tersimpan setelah aplikasi ditutup.
-4. Jika instance LocalDB belum tersedia, jalankan `sqllocaldb info` lewat terminal Windows. Jika daftar belum memuat `MSSQLLocalDB`, jalankan `sqllocaldb create MSSQLLocalDB`. Mulai dengan `sqllocaldb start MSSQLLocalDB`, lalu buka aplikasi kembali. Gunakan akun Windows yang sama untuk semua sesi demo.
+4. Jika instance LocalDB belum tersedia, jalankan `sqllocaldb info` lewat terminal Windows. Jika daftar belum memuat `MSSQLLocalDB`, jalankan `sqllocaldb create MSSQLLocalDB`. Mulai dengan `sqllocaldb start MSSQLLocalDB`, lalu buka aplikasi kembali. Gunakan akun Windows yang sama untuk semua sesi demo lokal.
+
+**Akun demo lokal** — Untuk VPS gunakan sandi awal privat dari menu 3 pada server.
 
 | Peran | Username | Kata sandi demo | Tampilan |
 |---|---|---|---|
@@ -90,6 +93,8 @@ Perintah pertama menguji jaringan lokal, WSS, akses ke database bersama, pendaft
 ```powershell
 dotnet run --project Uji/Data/UjiData.vbproj -- --tanpa-db
 ```
+
+Untuk menguji pembuatan sandi awal acak pada database LocalDB sementara di Windows, jalankan `dotnet run --project Uji/Data/UjiData.vbproj -- --vps`.
 
 ## Dokumen kelompok
 

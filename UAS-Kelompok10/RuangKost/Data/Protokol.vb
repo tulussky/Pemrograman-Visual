@@ -22,6 +22,19 @@ Friend Class Undangan
     End Function
 
     Public Sub New(kode As String)
+        If kode.Trim().StartsWith("RK3|",StringComparison.OrdinalIgnoreCase) Then
+            Dim bagianVps=kode.Trim().ToUpperInvariant().Split("|"c)
+            Dim tujuan As IPEndPoint=Nothing
+            If bagianVps.Length<>4 OrElse Not IPEndPoint.TryParse(bagianVps(1),tujuan) OrElse
+               tujuan.AddressFamily<>AddressFamily.InterNetwork OrElse tujuan.Port=0 OrElse tujuan.ToString()<>bagianVps(1) OrElse
+               bagianVps(2).Length<>64 OrElse bagianVps(3).Length<>48 OrElse Not (bagianVps(2) & bagianVps(3)).All(AddressOf Uri.IsHexDigit) Then
+                Throw New ArgumentException("Kode VPS tidak valid. Salin seluruh kode RK3 dari pengelola.")
+            End If
+            Daring=New Uri("wss://" & tujuan.ToString() & "/ruangkost")
+            Sidik=bagianVps(2)
+            Kunci=bagianVps(3)
+            Return
+        End If
         If kode.Trim().StartsWith("RK2|",StringComparison.OrdinalIgnoreCase) Then
             Dim unsur=kode.Trim().Split("|"c)
             If unsur.Length<>3 OrElse unsur(1).Length>180 OrElse Uri.CheckHostName(unsur(1))<>UriHostNameType.Dns OrElse
@@ -37,7 +50,7 @@ Friend Class Undangan
         If bagian.Length<>4 OrElse bagian(0)<>"RK1" OrElse Not IPAddress.TryParse(bagian(1),ip) OrElse
            ip.ToString()<>bagian(1) OrElse Not Privat(ip) OrElse bagian(2).Length<>32 OrElse bagian(3).Length<>24 OrElse
            Not (bagian(2) & bagian(3)).All(AddressOf Uri.IsHexDigit) Then
-            Throw New ArgumentException("Kode sambungan tidak lengkap atau salah. Salin seluruh kode RK2 atau RK1.")
+            Throw New ArgumentException("Kode sambungan tidak lengkap atau salah. Salin seluruh kode sambungan dari pengelola.")
         End If
         Alamat=ip
         Sidik=bagian(2)

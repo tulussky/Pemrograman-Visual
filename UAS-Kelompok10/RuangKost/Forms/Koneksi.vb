@@ -58,13 +58,14 @@ Friend Partial Class LoginForm
                 End Sub)
             Else
                 f.Judul("Koneksi antar laptop")
-                f.Detail("Gunakan kode RK2 untuk terhubung lewat internet dari mana saja. Kode RK1 untuk Wi-Fi atau hotspot yang sama.")
+                f.Detail("Tempel kode RK3 dari Windows VPS atau RK2 dari server berdomain. Gunakan RK1 untuk demo lewat Wi-Fi yang sama.")
                 f.Subjudul("Gabung ke server")
                 Dim kode=f.Masukan()
-                kode.PlaceholderText="Tempel kode RK2 atau RK1 dari pengelola"
+                kode.Height=kode.Font.Height*3+f.LogicalToDeviceUnits(9)
+                kode.PlaceholderText="Tempel kode sambungan dari pengelola"
                 f.Aksi("Gabung",Sub()
                     Dim undang As New Undangan(kode.Text)
-                    If undang.Daring IsNot Nothing AndAlso Not Konfirmasi("Sambungkan aplikasi ke " & undang.Daring.Host & "? Lanjutkan hanya jika alamat ini milik pengelola yang kamu kenal.") Then Return
+                    If undang.Daring IsNot Nothing AndAlso Not Konfirmasi("Sambungkan aplikasi ke " & undang.Daring.Authority & "? Lanjutkan hanya jika alamat ini milik pengelola yang kamu kenal.") Then Return
                     f.UseWaitCursor=True
                     Try
                         Using uji As New Klien(undang)

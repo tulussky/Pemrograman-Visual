@@ -4,6 +4,8 @@ Penghuni, petugas dan pemilik dapat menggunakan jaringan berbeda. Semua aplikasi
 
 **Contoh untuk Kelompok 10** — Daffa mendaftar dari tempat kos, Yunus memilihkan A-02 dari kampus, dan Tulus melihat penerimaan dari rumah. Ketika laptop Yunus dimatikan, Tulus dan Daffa masih bisa melihat data. [Unduh simulasi offline untuk Mac atau Windows](../Pratinjau-Mac/Contoh-3-Laptop.html?raw=true) dan buka di browser.
 
+**Windows VPS dengan IP publik** — Pilih [paket dan panduan RK3](WINDOWS-VPS.md) jika memakai Windows VPS dengan LocalDB. Aplikasi server RK3 sudah menyertakan runtime dan dapat dipakai tanpa domain. Petunjuk di bawah untuk koneksi RK2 berdomain.
+
 ## Pilih tempat menjalankan server
 
 | Pilihan | Database | Yang perlu disiapkan |
