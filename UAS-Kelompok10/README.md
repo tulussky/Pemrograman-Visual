@@ -1,6 +1,6 @@
 # Ruang Kost
 
-Proyek UAS Pemrograman Visual Kelompok 10 — Tulus, Yunus, Daffa, dan Brando. Aplikasi desktop VB.NET Windows Forms memakai SQL Server LocalDB. Satu instalasi pada satu akun Windows melayani tiga peran aplikasi.
+Proyek UAS Pemrograman Visual Kelompok 10 oleh Tulus, Yunus, Daffa, dan Brando. Aplikasi desktop VB.NET Windows Forms memakai SQL Server LocalDB. Satu instalasi pada satu akun Windows melayani tiga peran aplikasi.
 
 ## Menjalankan di Windows x64
 
@@ -51,7 +51,7 @@ Di **Denah kamar**, coba cari nama tipe dan pilih status **Kosong**. Klik kartu 
 
 ### Daftar akun penghuni
 
-1. Pilih **Daftar akun penghuni** di bawah tombol **Masuk**. Isi nama lengkap, nomor HP, kontak darurat, username, dan kata sandi dua kali. Gunakan nomor HP 8–15 digit, username 3–40 karakter tanpa spasi, dan kata sandi minimal 8 karakter.
+1. Pilih **Daftar akun penghuni** di bawah tombol **Masuk**. Isi nama lengkap, nomor HP, kontak darurat, username, dan kata sandi dua kali. Gunakan nomor HP 8 sampai 15 digit, username 3 sampai 40 karakter tanpa spasi, dan kata sandi minimal 8 karakter.
 2. Tekan **Daftar**. Aplikasi membuat profil dan akun **Penghuni** secara bersamaan. Username sudah terisi saat kembali ke halaman masuk. Masukkan kata sandi lalu pilih **Masuk**.
 3. Periksa halaman **Kost saya**. Penghuni baru belum memiliki kamar atau tagihan. Keluar dari akun penghuni, lalu masuk sebagai **petugas01** untuk melanjutkan demo.
 4. Di **Data penghuni**, pilih nama pendaftar lalu **Masuk / pindah kamar**. Pilih kamar kosong dan konfirmasi penempatan. Tagihan bulan pertama akan muncul di akun penghuni.
