@@ -113,4 +113,4 @@ dotnet run --project Uji/Data/UjiData.vbproj -- --tanpa-db
 
 ## Dokumen kelompok
 
-**Laporan-Kelompok-10.pdf** memuat tujuan, rancangan halaman, relasi, implementasi, dan cakupan pengujian. Sebelum pengumpulan, sertakan screenshot dari Windows, hasil uji LocalDB aktual, dan kontribusi nyata masing-masing anggota. Pembagian kerja di laporan merupakan usulan untuk diverifikasi kelompok.
+[Laporan PDF](Laporan-Kelompok-10.pdf) dan [versi Word](Laporan-Kelompok-10.docx) memuat identitas, pembagian tugas, rancangan sistem, implementasi, dan hasil pengujian. Bab V memisahkan 79 pemeriksaan yang sudah lulus dari skenario integrasi yang masih perlu diuji pada Windows dengan LocalDB.
