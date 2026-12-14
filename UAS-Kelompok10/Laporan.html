@@ -1,47 +1,146 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><title>Ruang Kost — Laporan Kelompok 10</title>
+<html lang="id"><head><meta charset="utf-8">
+<title>Laporan Proyek UAS Pemrograman Visual – Ruang Kost</title>
 <style>
-@page{size:A4;margin:17mm 18mm}*{box-sizing:border-box}body{font:11pt/1.53 "Segoe UI","Open Sans",sans-serif;color:#183e35;margin:0}main{max-width:175mm;margin:auto}.page{break-after:page}.page:last-child{break-after:auto}header{padding-bottom:8px;border-bottom:2px solid #368269;color:#356655;font-size:10pt;letter-spacing:.04em}.cover{padding:30px 28px 26px;background:#174e43;color:#fff;print-color-adjust:exact}.cover p{color:#e1f1e9}.cover h1{color:#fff;font-size:40pt;margin:0}h1,h2,h3{line-height:1.18;color:#174e43}h2{font-size:24pt;margin:24px 0 14px}h3{font-size:13pt;margin:16px 0 5px}p{margin:7px 0 12px}table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:10px 0 14px}td,th{padding:5px 8px;text-align:left;vertical-align:top;border-bottom:1px solid #cedbd3}th{background:#e8f1eb;color:#195342;print-color-adjust:exact}li{margin-bottom:6px}code{color:#214c42}.note{border-left:4px solid #d8ac61;padding:7px 13px;background:#faf6eb;print-color-adjust:exact}.small{font-size:9pt}figure{margin:16px 0;break-inside:avoid}figure img{max-width:100%;max-height:95mm}figcaption{font-size:9pt} @media screen{body{background:#e9eee9}main{background:white;padding:30px;max-width:210mm}.page{border-bottom:1px solid #cbd7d0;padding:14px 0 24px}}
-</style></head><body><main>
-<section class="page"><header>PEMROGRAMAN VISUAL · UAS KELOMPOK 10</header>
-<div class="cover"><h1>Ruang Kost</h1><p>Manajemen kamar, penempatan penghuni, tagihan, dan penerimaan sewa</p></div>
-<h3>Identitas</h3><p>Mata kuliah Pemrograman Visual, Bu Insidini<br>Beprian Tulus Rejeki Sihotang (241712065)<br>Yunus Febrian Sianturi (241712071)<br>Daffa Indrasyah Daulay (241712077)<br>Wipandu Brando Nainggolan (231712114)</p>
-<h3>Tujuan</h3><p>Membantu petugas mencatat siapa yang menempati setiap kamar dan berapa sisa kewajibannya. Pemilik dapat menelusuri pemasukan sampai ke transaksi, sementara penghuni dapat memeriksa tagihan dan pembayaran miliknya.</p>
-<h3>Kebutuhan pengguna</h3><table><tr><th>Pengguna</th><th>Kegiatan utama</th></tr><tr><td>Petugas</td><td>Mengelola kamar dan penghuni, memulai atau mengakhiri sewa, memindahkan penghuni, menerbitkan tagihan, dan menerima cicilan.</td></tr><tr><td>Pemilik</td><td>Memantau tingkat hunian, kamar dalam perawatan, sisa tagihan, dan penerimaan per bulan.</td></tr><tr><td>Penghuni</td><td>Melihat kamar, tanggal jatuh tempo, status tagihan, transaksi pembayaran dan riwayat penempatan dalam akunnya.</td></tr></table>
-<h3>Teknologi</h3><p>VB.NET, Windows Forms, .NET 10, Visual Studio, Microsoft.Data.SqlClient, dan SQL Server Express LocalDB. Data tersimpan antar-sesi pada akun Windows yang menjalankan aplikasi.</p></section>
-<section class="page"><header>RUANG KOST · RANCANGAN ANTARMUKA</header><h2>Dari login ke transaksi</h2>
-<table><tr><th>Form atau halaman</th><th>Interaksi yang disediakan</th></tr>
-<tr><td>Form Login</td><td>Penghuni baru dapat mendaftar di halaman masuk. Setelah memeriksa username dan kata sandi, aplikasi menampilkan menu sesuai peran.</td></tr>
-<tr><td>Form Utama</td><td>Navigasi kiri berpindah antara ringkasan, denah, data penghuni, tagihan, laporan dan riwayat. Halaman penghuni terpisah berdasarkan identitas pada sesi login.</td></tr>
-<tr><td>Denah dan detail</td><td>Ringkasan menunjukkan tingkat hunian. Kartu per lantai menampilkan tarif dan penghuni, dengan filter status Kosong, Terisi, atau Perawatan. Klik kamar untuk melihat penghuni, tanggal masuk, tarif dan sisa tagihan.</td></tr>
-<tr><td>Form Editor</td><td>Isian kamar, penghuni, penempatan atau pembayaran mengikuti operasi yang dipilih. Validasi menahan penyimpanan yang tidak sah. Petugas mengonfirmasi operasi penting melalui MessageBox.</td></tr>
-<tr><td>Tagihan dan laporan</td><td>DataGridView menampilkan data SQL. Petugas mencari nama atau status dan mencatat pembayaran. Pemilik memilih bulan penerimaan untuk menelusuri tanggal, jumlah dan petugas pencatat.</td></tr></table>
-<h3>Contoh satu siklus sewa</h3><ol><li>Tambahkan penghuni beserta akun loginnya. Pilih kamar kosong untuk memulai sewa.</li><li>Sistem membuka satu penempatan dan menerbitkan tagihan bulan pertama. Pembayaran sebagian mengurangi saldo tagihan.</li><li>Ketika penghuni pindah, aplikasi menutup baris penempatan lama dan membuka baris baru. Riwayat tagihan tetap melekat pada sewa yang sama.</li><li>Petugas dapat mengatur rencana keluar di Riwayat kamar. Kamar tetap terisi hingga petugas mengonfirmasi tanggal keluar aktual.</li></ol>
-</section>
-<section class="page"><header>RUANG KOST · DESAIN DATABASE</header><h2>Tujuh tabel relasional</h2>
-<table><tr><th>Tabel</th><th>Relasi dan isi utama</th></tr>
-<tr><td>Kamar</td><td>Nomor unik, lantai, tipe, tarif standar, dan penanda perawatan. Satu kamar memiliki banyak penempatan sepanjang waktu.</td></tr>
-<tr><td>Penghuni</td><td>Identitas dan kontak. Satu penghuni bisa menjalani beberapa masa sewa sepanjang waktu.</td></tr>
-<tr><td>Pengguna</td><td>Username unik, peran, salt, hash, status aktif. Akun penghuni terhubung ke tepat satu identitas penghuni. Akun petugas dan pemilik berdiri sendiri.</td></tr>
-<tr><td>Sewa</td><td>Mengacu ke Penghuni. Mencatat tanggal mulai, rencana keluar, tanggal selesai, dan tarif yang disepakati.</td></tr>
-<tr><td>PenempatanKamar</td><td>Menghubungkan Sewa dengan Kamar. Tanggal keluar kosong menandai penempatan aktif.</td></tr>
-<tr><td>Tagihan</td><td>Mengacu ke Sewa. Pasangan sewa dan periode bersifat unik. Nominal disimpan saat diterbitkan.</td></tr>
-<tr><td>Pembayaran</td><td>Mengacu ke Tagihan dan Pengguna pencatat. Satu tagihan bisa memiliki banyak pembayaran dengan metode dan tanggal masing-masing.</td></tr></table>
-<h3>Aturan integritas</h3><p>Indeks unik terfilter membatasi satu penempatan aktif untuk setiap kamar dan sewa. Foreign key melindungi riwayat saat penghapusan. Perubahan data petugas memakai transaksi dan kunci penulisan untuk mencegah dua pembayaran bersamaan melampaui sisa tagihan.</p>
-<p class="note">Sisa tagihan dihitung dari nominal tagihan dikurangi jumlah seluruh pembayaran terkait. Pemasukan dihitung berdasarkan tanggal uang diterima. Kedua angka ini menjawab pertanyaan yang berbeda bagi pemilik.</p></section>
-<section class="page"><header>RUANG KOST · IMPLEMENTASI DAN PENGUJIAN</header><h2>Bukti dan skenario uji</h2>
-<table><tr><th>Pemeriksaan</th><th>Hasil atau kriteria kelulusan</th></tr>
-<tr><td>Build Release</td><td>Aplikasi VB.NET dan utilitas dikompilasi untuk Windows. Paket demo menggunakan target win-x64.</td></tr>
-<tr><td>Uji tanpa LocalDB</td><td>63 pemeriksaan lulus pada skrip SQL, tujuh akun, hak akses, tanggal, registrasi, PDF dan CSV. Sebanyak 16 pemeriksaan formulir kamar dan kalender juga lulus melalui Wine.</td></tr>
-<tr><td>Integrasi LocalDB</td><td>Perlu dijalankan pada Windows. Uji mencakup login, cicilan, isolasi data, penerbitan berulang, pindah/keluar dan rollback penghapusan. Perintah ada di README.</td></tr>
-<tr><td>Demo visual</td><td>Dalam simulasi, Alya membayar Rp600.000 lalu melunasi Rp300.000. Bersama pembayaran tunai Yunus sebesar Rp850.000, total penerimaan pemilik mencapai Rp1.750.000.</td></tr></table>
-<h3>Pembagian tugas Kelompok 10</h3>
-<table><tr><th>Nama dan NIM</th><th>Kontribusi</th></tr>
-<tr><td>Beprian Tulus Rejeki Sihotang<br>241712065</td><td>Menangani proses masuk, pembuatan akun, serta pembatasan menu dan akses data untuk tiga peran.</td></tr>
-<tr><td>Yunus Febrian Sianturi<br>241712071</td><td>Mengelola denah, pilihan tipe, tarif, status perawatan, dan operasi tambah, baca, ubah, serta hapus kamar.</td></tr>
-<tr><td>Daffa Indrasyah Daulay<br>241712077</td><td>Mengelola data penghuni, penempatan awal, perpindahan, riwayat, serta rencana dan konfirmasi keluar.</td></tr>
-<tr><td>Wipandu Brando Nainggolan<br>231712114</td><td>Menangani tagihan bulanan, pembayaran sebagian, bukti transaksi, dan rekap penerimaan.</td></tr>
+@page { size: letter; margin: 57pt 70.8pt 52pt }
+body { font: 12pt/16pt "Times New Roman", "Liberation Serif", serif; color: black; margin: 0 }
+main { max-width: 470.4pt; margin: auto }
+.page + .page { break-before: page }
+h1 { font-size: 14pt; line-height: 16pt; text-align: center; margin: 12pt 0 15pt }
+h2, h3 { font-size: 12pt; line-height: 16pt; margin: 0 0 3pt; break-after: avoid }
+p { text-align: justify; margin: 0 0 7pt }
+table { width: 100%; border-collapse: collapse; margin: 0 0 8pt; font-size: 10.5pt; line-height: 13pt }
+tr, figure { break-inside: avoid }
+td, th { padding: 2.3pt 5pt; border: .5pt solid }
+.identitas { display: grid; grid-template-columns: 72pt 183pt 1fr; padding-top: 6pt }
+figure { margin: 7pt 0; text-align: center; font-size: 11pt }
+figure img { max-width: 94%; max-height: 273pt; display: block; margin: auto }
+header { display: none }
+@media screen { main { padding: 16pt } .page { margin-bottom: 26pt } }
+@media screen and (max-width: 520px) {
+  .identitas { grid-template-columns: 64pt 1fr; font-size: 11pt }
+  .identitas span:nth-child(3n) { grid-column: 2 }
+  table { overflow-wrap: anywhere; table-layout: fixed }
+}
+</style></head>
+<body><main>
+<section class="page">
+<div class="identitas">
+<span>Kelompok</span><span>: 10</span><span></span>
+<span>Anggota</span><span>: 1. Beprian Tulus Rejeki Sihotang</span><span>(241712065)</span>
+<span></span><span>&nbsp; 2. Yunus Febrian Sianturi</span><span>(241712071)</span>
+<span></span><span>&nbsp; 3. Daffa Indrasyah Daulay</span><span>(241712077)</span>
+<span></span><span>&nbsp; 4. Wipandu Brando Nainggolan</span><span>(231712114)</span>
+</div>
+<h1>LAPORAN PROYEK UAS PEMROGRAMAN VISUAL<br>RUANG KOST</h1>
+<h2>1. Tujuan aplikasi</h2>
+<p>Saat calon penghuni menanyakan kamar kosong, petugas perlu tahu kamar mana yang siap ditempati, berapa tarifnya, dan kamar mana yang masih dalam perbaikan.</p>
+<p>Ruang Kost kami buat untuk mencatat siapa yang menempati setiap kamar dan berapa sewa yang sudah dibayar. Jika penghuni membayar dua kali dalam satu bulan, petugas dapat memeriksa kedua pembayaran tersebut pada tagihan yang sama.</p>
+<h3>A. Kebutuhan pengguna</h3>
+<table>
+<tr><th>Pengguna</th><th>Kegiatan</th></tr>
+<tr><td>Petugas</td><td>Mencatat data kamar dan penghuni, menentukan kamar, mengurus perpindahan dan akhir sewa, serta mencatat pembayaran.</td></tr>
+<tr><td>Pemilik</td><td>Memeriksa kamar yang terisi, jadwal keluar, tunggakan, dan penerimaan setiap bulan. Pemilik dapat mencetak laporan, tetapi tidak dapat mengubah data.</td></tr>
+<tr><td>Penghuni</td><td>Mendaftar, melihat kamar yang ditempati, memeriksa tagihan sendiri, dan mencetak kuitansi pembayaran.</td></tr>
 </table>
-<h3>Kesimpulan</h3><p>Memisahkan penempatan, tagihan dan pembayaran memungkinkan histori tetap dapat dilacak ketika penghuni berpindah dan membayar secara bertahap. Pengujian transaksi dan penyimpanan antarsesi memerlukan Windows dengan LocalDB.</p></section>
+<h3>B. Aturan penyewaan</h3>
+<p>Setiap penghuni hanya boleh menyewa satu kamar pada waktu yang sama. Petugas hanya dapat memilih kamar kosong. Jika penghuni pindah, tarif kamar baru berlaku mulai bulan berikutnya.</p>
+<p>Petugas dapat mencatat rencana keluar untuk bulan berikutnya. Jika penghuni memperpanjang masa tinggal, jadwal tersebut dapat diubah. Kamar tetap terisi sampai petugas mengonfirmasi bahwa penghuni sudah keluar.</p>
+<h3>C. Aturan pembayaran</h3>
+<p>Sewa bulan pertama dihitung penuh dan jatuh tempo sembilan hari setelah tanggal masuk. Untuk bulan berikutnya, jatuh tempo ditetapkan setiap tanggal 10.</p>
+<p>Pembayaran dapat dilakukan secara tunai, transfer, atau QRIS. Besarnya pembayaran tidak boleh melebihi sisa tagihan. Tagihan yang belum lunas setelah jatuh tempo diberi status Menunggak.</p>
+</section>
+<section class="page">
+<h2>2. Perancangan aplikasi</h2>
+<h3>A. Desain database</h3>
+<p>Ruang Kost menggunakan SQL Server Express LocalDB. Database RuangKostK10 terdiri atas tujuh tabel. Jika penghuni keluar lalu kembali beberapa bulan kemudian, petugas dapat mencatat sewa yang baru tanpa perlu mendaftarkan ulang penghuni tersebut.</p>
+<p>Satu sewa dapat memiliki beberapa catatan pada tabel PenempatanKamar. Misalnya, saat Alya pindah dari A-03 ke B-01, tanggal keluar dari A-03 dan tanggal masuk ke B-01 diisi dengan tanggal yang sama. Kedua catatan tetap memakai SewaID yang sama.</p>
+<p>Setiap bulan, satu sewa hanya memiliki satu tagihan. Pasangan SewaID dan Periode pada tabel Tagihan harus unik. Satu TagihanID dapat muncul beberapa kali pada tabel Pembayaran apabila penghuni membayar secara bertahap.</p>
+<p>Kolom DicatatOlehID mengacu pada akun petugas di tabel Pengguna. Dari hubungan ini, pemilik dapat mengetahui siapa yang mencatat setiap pembayaran.</p>
+<h3>B. Struktur tabel</h3>
+<p>Berikut ini beberapa kolom yang digunakan dalam pencatatan sewa dan pembayaran. Kunci primer setiap tabel diisi otomatis oleh SQL Server.</p>
+<table>
+<tr><th>Tabel</th><th>Kolom</th><th>Tipe data</th><th>Keterangan</th></tr>
+<tr><td>Kamar</td><td>NomorKamar</td><td>nvarchar(12)</td><td>Nomor unik, misalnya A-03.</td></tr>
+<tr><td>Penghuni</td><td>PenghuniID</td><td>int IDENTITY</td><td>Kunci primer penghuni.</td></tr>
+<tr><td>Pengguna</td><td>PenghuniID</td><td>int</td><td>Kosong untuk pemilik dan petugas.</td></tr>
+<tr><td>Sewa</td><td>PenghuniID</td><td>int</td><td>Mengacu ke tabel Penghuni.</td></tr>
+<tr><td>PenempatanKamar</td><td>SewaID</td><td>int</td><td>Mengacu ke tabel Sewa.</td></tr>
+<tr><td>PenempatanKamar</td><td>KamarID</td><td>int</td><td>Kamar yang ditempati.</td></tr>
+<tr><td>Tagihan</td><td>SewaID</td><td>int</td><td>Sewa yang ditagih.</td></tr>
+<tr><td>Tagihan</td><td>Periode</td><td>date</td><td>Tanggal pertama bulan tagihan.</td></tr>
+<tr><td>Pembayaran</td><td>TagihanID</td><td>int</td><td>Tagihan yang dibayar.</td></tr>
+<tr><td>Pembayaran</td><td>DicatatOlehID</td><td>int</td><td>Mengacu ke Pengguna.PenggunaID.</td></tr>
+</table>
+<h3>C. Rancangan antarmuka</h3>
+<p>Aplikasi dibuat dengan VB.NET dan Windows Forms. Dari formulir masuk, pengguna dapat membuka formulir pendaftaran atau masuk ke halaman utama. Menu di sebelah kiri mengikuti peran pengguna.</p>
+<p>Kotak pencarian dan tombol pada halaman Data penghuni berada di atas DataGridView. Petugas memilih baris penghuni sebelum menekan Ubah atau Hapus. Saat petugas memilih Hapus, aplikasi meminta konfirmasi melalui MessageBox.</p>
+</section>
+<section class="page">
+<h2>3. Hasil implementasi</h2>
+<h3>A. Pendaftaran dan hak akses</h3>
+<p>Pemilik, petugas, dan penghuni menggunakan halaman masuk yang sama. Pendaftaran hanya menghasilkan akun penghuni. Setelah penghuni mendaftar, petugas menentukan kamar dan tanggal masuk melalui menu Data penghuni.</p>
+<h3>B. Ringkasan dan denah kamar</h3>
+<p>Dari delapan kamar pada data awal, lima terisi dan satu dalam perawatan. Petugas dapat menawarkan B-01 atau B-04 kepada penghuni baru. Denah menampilkan nomor, tipe, tarif, dan status setiap kamar.</p>
+<h3>C. Penambahan kamar dan penempatan penghuni</h3>
+<p>Petugas memilih tipe kamar untuk mengisi tarif awal. Tarif Standar Rp850.000, Superior Rp900.000, dan Deluxe Rp1.100.000. Tarif dapat disesuaikan sebelum disimpan.</p>
+<p>Petugas memilih nama penghuni dan menekan Masuk / pindah kamar. Pilihan kamar tujuan hanya menampilkan kamar kosong. Saat sewa dimulai, aplikasi membuat tagihan pertama.</p>
+<h3>D. Tagihan dan pembayaran</h3>
+<p>Alya membayar Rp600.000 dari tagihan Rp900.000. Sisa Rp300.000 terlihat pada halaman Kost saya. Untuk mencatat pelunasan, petugas memilih tagihan Alya, menekan Catat pembayaran, lalu mengisi jumlah dan metode pembayaran.</p>
+<h3>E. Kuitansi dan laporan bulanan</h3>
+<p>Pembayaran tunai Yunus sebesar Rp850.000 dan dua kali transfer Alya sebesar Rp600.000 dan Rp300.000 tercatat dalam tiga transaksi. Jumlah penerimaan menjadi Rp1.750.000. Setiap pembayaran mempunyai nomor kuitansi sendiri.</p>
+<h3>F. Riwayat kamar dan tanggal keluar</h3>
+<p>Ketika Alya pindah dari A-03 ke B-01, tanggal keluar di kamar lama sama dengan tanggal masuk di kamar baru. Perubahan tarif baru berlaku pada bulan berikutnya.</p>
+<p>Untuk mencatat rencana keluar, petugas memilih Ubah tanggal pada Riwayat kamar. Saat jadwal tiba, status berubah menjadi Perlu konfirmasi. Kamar tetap terisi sampai petugas mengonfirmasi bahwa penghuni sudah keluar.</p>
+</section>
+<section class="page">
+<h2>4. Pengujian</h2>
+<p>Proyek berhasil dikompilasi dengan konfigurasi Release. Kami menjalankan 63 pemeriksaan tanpa koneksi database dan 16 pemeriksaan formulir melalui Wine. Seluruh pemeriksaan tersebut lulus. Contoh perhitungan pada bagian sebelumnya memakai data simulasi.</p>
+<table>
+<tr><th>Skenario</th><th>Hasil pengujian</th></tr>
+<tr><td>Mendaftarkan akun</td><td>Nama kosong, nomor HP yang tidak sesuai, serta nama pengguna yang mengandung spasi ditolak.</td></tr>
+<tr><td>Memeriksa hak akses</td><td>Penghuni tidak dapat membuka daftar penghuni lain atau mencatat penerimaan. Pemilik tidak dapat mengubah tanggal sewa.</td></tr>
+<tr><td>Memilih tipe dan mengubah tarif</td><td>Tarif Deluxe terisi Rp1.100.000. Setelah tarif diubah menjadi Rp1.050.000, mengganti lantai tidak mengubah tarif tersebut.</td></tr>
+<tr><td>Mengubah kamar yang terisi</td><td>Formulir C-09 tetap menampilkan tarif Rp945.000. Pilihan Dalam perawatan tidak dapat dicentang.</td></tr>
+<tr><td>Mengatur rencana keluar</td><td>Kalender menerima rencana keluar untuk tahun berikutnya. Tanggal yang akan datang ditolak sebagai tanggal keluar yang sebenarnya.</td></tr>
+<tr><td>Mengoreksi tanggal</td><td>Tanggal keluar sebelum tanggal masuk dan koreksi yang mengubah bulan atau tahun tagihan ditolak.</td></tr>
+<tr><td>Mencetak dan mengekspor data</td><td>Kuitansi memuat satu transaksi. Jumlah penerimaan pada laporan beberapa halaman sesuai dengan penjumlahan transaksi. Berkas CSV hanya memuat transaksi yang dipilih.</td></tr>
+</table>
+<p>Pengujian langsung dengan SQL Server Express LocalDB di Windows masih perlu dilakukan. Salah satu caranya ialah mencatat pelunasan Alya, menutup aplikasi, lalu membukanya kembali untuk memeriksa status tagihan dan jumlah penerimaan.</p>
+<h2>5. Pembagian tugas</h2>
+<table>
+<tr><th>Anggota</th><th>Bagian yang dikerjakan</th></tr>
+<tr><td>Tulus</td><td>Formulir masuk, pendaftaran akun, dan hak akses pemilik, petugas, serta penghuni.</td></tr>
+<tr><td>Yunus</td><td>Denah, penambahan, perubahan, dan penghapusan kamar, termasuk pengaturan tipe, tarif, serta status perawatan.</td></tr>
+<tr><td>Daffa</td><td>Data penghuni, penempatan dan perpindahan kamar, riwayat sewa, rencana keluar, serta konfirmasi keluar.</td></tr>
+<tr><td>Brando</td><td>Penerbitan tagihan, pencatatan pembayaran, kuitansi, dan laporan penerimaan bulanan.</td></tr>
+</table>
+<h2>6. Kesimpulan</h2>
+<p>Dua pembayaran Alya, masing-masing Rp600.000 dan Rp300.000, melunasi satu tagihan sebesar Rp900.000. Pemilik dapat mencocokkan kedua kuitansi dengan laporan bulanan. Ketika Alya pindah ke B-01, riwayat A-03 tetap dapat diperiksa dan tagihan bulan Desember tidak berubah.</p>
+</section>
+<section class="page">
+<h2>Lampiran. Petunjuk menjalankan Ruang Kost</h2>
+<h3>A. Menjalankan aplikasi di Windows</h3>
+<p>1. Siapkan komputer dengan Windows 64 bit dan SQL Server Express LocalDB. Ekstrak seluruh isi RuangKost-Windows-x64.zip ke satu folder. Paket aplikasi sudah menyertakan .NET 10.</p>
+<p>2. Untuk mencoba data lima penghuni, jalankan Demo-5-Penghuni.cmd. Jika LocalDB belum terpasang, ikuti petunjuk pada halaman masuk untuk memasang SqlLocalDB.msi. Setelah itu, buka kembali aplikasi.</p>
+<p>3. Saat pengguna pertama kali masuk atau mendaftar, aplikasi menyiapkan database pada (localdb)\MSSQLLocalDB. Demo-5-Penghuni.cmd menggunakan RuangKostK10Demo5. Jika dibuka melalui RuangKost.exe, aplikasi menggunakan RuangKostK10.</p>
+<p>4. Gunakan kata sandi KostDemo10! untuk setiap akun contoh di bawah ini. Buka kembali aplikasi dengan cara dan akun Windows yang sama untuk melihat data yang sudah disimpan.</p>
+<table>
+<tr><th>Peran</th><th>Nama pengguna</th><th>Halaman yang dapat diperiksa</th></tr>
+<tr><td>Petugas</td><td>petugas01</td><td>Denah kamar, data penghuni, dan tagihan.</td></tr>
+<tr><td>Pemilik</td><td>pemilik01</td><td>Ringkasan dan laporan bulanan.</td></tr>
+<tr><td>Penghuni</td><td>tulus, yunus, daffa, brando, alya</td><td>Kost saya, Tagihan saya, Pembayaran saya, dan Riwayat kamar.</td></tr>
+</table>
+<h3>B. Mencoba pencatatan pembayaran</h3>
+<p>1. Masuk sebagai alya, buka Tagihan saya, lalu periksa sisa tagihan. Pada data awal, sisa yang harus dibayar adalah Rp300.000. Tekan Keluar akun.</p>
+<p>2. Masuk sebagai petugas01. Buka Tagihan, pilih Alya Putri, lalu tekan Catat pembayaran. Isi jumlah Rp300.000, pilih Transfer, dan tekan Simpan.</p>
+<p>3. Masuk sebagai pemilik01. Pilih bulan berjalan pada Laporan bulanan lalu tekan Tampilkan. Jika belum ada transaksi lain, jumlah penerimaan menjadi Rp1.750.000.</p>
+<h3>C. Membuka kode sumber</h3>
+<p>Buka RuangKost.slnx di Visual Studio 2026 dengan komponen .NET desktop development dan .NET SDK 10. Pilih Build Solution, lalu tekan F5. Skrip pembuatan tabel dan data contoh terdapat di folder RuangKost/Database.</p>
+<h3>D. Bahan perkuliahan</h3>
+<p>Insidini Fawwaz. Pertemuan 2 — Komponen Visual Dasar.</p>
+<p>Insidini Fawwaz. Pertemuan 9 — DataGridView dan Pengelolaan Data (VB.NET).</p>
+<p>Insidini Fawwaz. Pertemuan 10 — Perancangan Antarmuka dan User Experience (UI/UX).</p>
+</section>
 <!-- HASIL_TANGKAPAN -->
 </main></body></html>

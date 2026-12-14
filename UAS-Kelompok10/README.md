@@ -113,4 +113,4 @@ dotnet run --project Uji/Data/UjiData.vbproj -- --tanpa-db
 
 ## Dokumen kelompok
 
-[Laporan PDF](Laporan-Kelompok-10.pdf) dan [versi Word](Laporan-Kelompok-10.docx) memuat identitas, pembagian tugas, rancangan sistem, implementasi, dan hasil pengujian. Bab V memisahkan 79 pemeriksaan yang sudah lulus dari skenario integrasi yang masih perlu diuji pada Windows dengan LocalDB.
+[Laporan PDF](Laporan-Kelompok-10.pdf) dan [versi Word](Laporan-Kelompok-10.docx) memuat identitas, pembagian tugas, rancangan sistem, implementasi, dan hasil pengujian. Bagian 4 merangkum 63 pemeriksaan tanpa koneksi database dan 16 pemeriksaan formulir yang lulus. Penyimpanan data antarsesi masih perlu diuji di Windows dengan LocalDB.
